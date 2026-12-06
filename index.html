@@ -183,6 +183,69 @@
     .input-group { display: flex; gap: 8px; margin-top: 8px; }
     .input-group input { flex: 1; }
 
+    /* Larger Dish Search Bar & Stacked Analyze Button */
+    .dish-search-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dish-search-input {
+      width: 100%;
+      font-size: 1.08rem !important;
+      padding: 15px 16px !important;
+      border-radius: 14px !important;
+      border: 2px solid #cbd5e1 !important;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .dish-search-input:focus {
+      border-color: var(--primary) !important;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+    .dish-analyze-btn {
+      width: 100%;
+      padding: 14px 18px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      border-radius: 14px;
+    }
+
+    /* Searched Meals History */
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .history-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid;
+      border-left-width: 6px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .history-item.history-green { background: #f0fdf4; border-color: #86efac; border-left-color: #16a34a; color: #14532d; }
+    .history-item.history-yellow { background: #fefce8; border-color: #fde047; border-left-color: #eab308; color: #713f12; }
+    .history-item.history-red { background: #fef2f2; border-color: #fca5a5; border-left-color: #dc2626; color: #7f1d1d; }
+    .history-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     /* Live Camera Containers */
     #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #0f172a; margin-bottom: 10px; }
     .cam-box {
@@ -203,7 +266,8 @@
 
     .badge {
       display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
-      border-radius: 999px; font-size: 0.76rem; font-weight: 700; text-transform: uppercase;
+      border-radius: 999px; font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+      flex-shrink: 0;
     }
     .badge-green { background: #16a34a; color: #fff; }
     .badge-yellow { background: #eab308; color: #422006; }
@@ -223,18 +287,9 @@
     .hl-red { background: #fecaca; color: #7f1d1d; padding: 2px 6px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 2px; }
 
     /* Ingredient Chips inside Dish Analyzer */
-    .ing-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
+    .ing-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .ing-chip {
-      padding: 5px 10px;
-      border-radius: 10px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      border: 1.5px solid;
+      padding: 5px 10px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; border: 1.5px solid;
     }
     .ing-green { background: #f0fdf4; border-color: #86efac; color: #14532d; }
     .ing-yellow { background: #fefce8; border-color: #fde047; color: #713f12; }
@@ -509,12 +564,18 @@
     <div class="card">
       <p class="subtitle" data-i18n="dishSub">Type the name of any dish or meal (Spanish or international). We will find its ingredients and classify it Green, Yellow, or Red.</p>
 
-      <form onsubmit="event.preventDefault(); searchDishIngredients();" class="input-group" style="margin-top:0;">
-        <input type="search" id="dishInput" placeholder="e.g. Salmorejo, Paella, Croquetas de jamón, Ceviche..." autocomplete="off" />
-        <button type="submit" class="btn-primary" style="flex:0 0 auto;" data-i18n="analyzeDishBtn">Analyze</button>
+      <form onsubmit="event.preventDefault(); searchDishIngredients();" class="dish-search-form">
+        <input
+          type="search"
+          id="dishInput"
+          class="dish-search-input"
+          placeholder="e.g. Salmorejo, Paella, Croquetas de jamón, Ceviche..."
+          autocomplete="off"
+        />
+        <button type="submit" class="btn-primary dish-analyze-btn" data-i18n="analyzeDishBtn">Analyze</button>
       </form>
 
-      <div class="filter-pills" style="margin-bottom:0;">
+      <div class="filter-pills" style="margin-top:12px; margin-bottom:0;">
         <button type="button" class="pill" onclick="quickSearchDish('Salmorejo')">Salmorejo</button>
         <button type="button" class="pill" onclick="quickSearchDish('Paella de marisco')">Paella</button>
         <button type="button" class="pill" onclick="quickSearchDish('Croquetas de jamón')">Croquetas</button>
@@ -524,6 +585,15 @@
     </div>
 
     <div id="dishResult"></div>
+
+    <!-- Searched Meals History (Color-labeled) -->
+    <div id="dishHistoryCard" class="card hidden">
+      <div class="history-header">
+        <h3 class="section-title" style="margin:0;" data-i18n="historyTitle">🕒 Searched Meals History</h3>
+        <button type="button" class="btn-secondary btn-sm" onclick="clearDishHistory()" data-i18n="clearHistoryBtn">Clear</button>
+      </div>
+      <div id="dishHistoryList" class="history-list"></div>
+    </div>
   </section>
 
   <!-- ==================== VIEW 5: GUIDE & OPTIONS TAB ==================== -->
@@ -719,6 +789,8 @@ const I18N = {
     dishTitle: "Check Dish or Meal",
     dishSub: "Type the name of any dish or meal (Spanish or international). We will find its ingredients and classify it Green, Yellow, or Red.",
     analyzeDishBtn: "Analyze",
+    historyTitle: "🕒 Searched Meals History",
+    clearHistoryBtn: "Clear",
     settingsTitle: "⚙️ Language & Tools",
     appLangLabel: "App Language:",
     toolsSummary: "🧪 Quick Sample Tests",
@@ -758,6 +830,8 @@ const I18N = {
     dishTitle: "Consultar Plato o Comida",
     dishSub: "Escribe cualquier plato o comida (española o internacional). Buscaremos sus ingredientes y lo clasificaremos en Verde, Amarillo o Rojo.",
     analyzeDishBtn: "Analizar",
+    historyTitle: "🕒 Historial de Comidas Buscadas",
+    clearHistoryBtn: "Borrar",
     settingsTitle: "⚙️ Idioma y Herramientas",
     appLangLabel: "Idioma de la App:",
     toolsSummary: "🧪 Pruebas Rápidas",
@@ -788,6 +862,7 @@ function toggleLanguage() {
   });
   document.getElementById('headerSub').textContent = t('headerSub');
   renderGuide();
+  renderDishHistory();
   if (lastRecMatches.length) renderRecognitionResult(lastRecMatches, lastRecEngine);
   if (lastDishPayload) renderDishResult(lastDishPayload);
 }
@@ -809,16 +884,17 @@ function showView(viewName) {
 
 function openBarcodeView() {
   showView('barcode');
-  startBarcodeCamera(); // Opens camera in 1 click!
+  startBarcodeCamera();
 }
 
 function openRecognizeView() {
   showView('recognize');
-  startRecognizeCamera(); // Opens camera in 1 click!
+  startRecognizeCamera();
 }
 
 function openDishView() {
   showView('dish');
+  renderDishHistory();
   setTimeout(() => { document.getElementById('dishInput').focus(); }, 60);
 }
 
@@ -1556,7 +1632,7 @@ function renderRecognitionResult(matches, engineName) {
 }
 
 /* ==========================================================================
-   6. CHECK DISH / MEAL BY TYPING (LOCAL SPANISH DB + THEMEALDB + WIKIPEDIA)
+   6. CHECK DISH / MEAL BY TYPING + COLOR-LABELED SEARCH HISTORY
    ========================================================================== */
 const DISH_DB = [
   { names: ["salmorejo", "salmorejo cordobes", "porra antequerana"], title: "Salmorejo Cordobés", ingredients: ["tomate crudo", "pan", "aceite de oliva", "ajo crudo", "vinagre", "sal", "huevo duro", "jamon serrano"] },
@@ -1573,7 +1649,7 @@ const DISH_DB = [
   { names: ["cazon en adobo", "bienmesabe", "adobo"], title: "Cazón en Adobo (Bienmesabe)", ingredients: ["cazon", "vinagre", "ajo", "oregano", "comino", "pimenton", "harina", "aceite de oliva"] },
   { names: ["calamares a la romana", "rabas", "chocos"], title: "Calamares a la Romana / Rabas", ingredients: ["calamares", "harina", "huevo", "aceite de oliva", "limon", "sal"] },
   { names: ["pulpo a la gallega", "pulpo a feira"], title: "Pulpo a la Gallega", ingredients: ["pulpo", "patata", "aceite de oliva", "pimenton", "sal"] },
-  { names: ["fabada", "fabada asturiana"], title: "Fabada Asturiana", ingredients: ["judias", "chorizo cocinado", "morcilla cocinada", "lacón cocinado", "azafran", "sal"] },
+  { names: ["fabada", "fabada asturiana"], title: "Fabada Asturiana", ingredients: ["judias", "chorizo cocinado", "morcilla cocinada", "lacon cocinado", "azafran", "sal"] },
   { names: ["cocido madrileno", "cocido"], title: "Cocido Madrileño", ingredients: ["garbanzos", "pollo", "ternera guisada", "chorizo cocinado", "morcilla cocinada", "patata", "zanahoria", "repollo", "fideos"] },
   { names: ["lentejas", "lentejas con chorizo", "lentejas estofadas"], title: "Lentejas con Chorizo", ingredients: ["lentejas", "chorizo cocinado", "patata", "zanahoria", "cebolla", "ajo", "pimenton", "aceite de oliva"] },
   { names: ["cachopo", "cachopo asturiano", "san jacobo"], title: "Cachopo / San Jacobo", ingredients: ["ternera", "jamon serrano", "queso", "harina", "huevo", "pan rallado", "aceite de oliva"] },
@@ -1609,7 +1685,69 @@ const DISH_DB = [
   { names: ["hummus"], title: "Hummus", ingredients: ["garbanzos", "tahini", "ajo", "limon", "aceite de oliva", "comino"] }
 ];
 
+const HISTORY_KEY = 'barriguita_dish_history_v1';
 let lastDishPayload = null;
+
+function loadDishHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveDishToHistory(title, level, query) {
+  try {
+    const list = loadDishHistory();
+    const normTitle = normalize(title);
+    const filtered = list.filter(item => normalize(item.title) !== normTitle);
+    filtered.unshift({ title, level, query: query || title });
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(filtered.slice(0, 25)));
+  } catch (e) {}
+  renderDishHistory();
+}
+
+function clearDishHistory() {
+  try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+  renderDishHistory();
+}
+
+function renderDishHistory() {
+  const card = document.getElementById('dishHistoryCard');
+  const listEl = document.getElementById('dishHistoryList');
+  const history = loadDishHistory();
+
+  if (!history.length) {
+    card.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+
+  card.classList.remove('hidden');
+  listEl.innerHTML = history.map((item, idx) => {
+    const icon = item.level === 'red' ? '🔴' : item.level === 'yellow' ? '🟡' : '🟢';
+    const bLabel = item.level === 'red' ? t('statusRed')
+      : item.level === 'yellow' ? t('statusYellow') : t('statusGreen');
+    const safeTitle = (item.title || '').replace(/</g, '&lt;');
+
+    return `
+      <button type="button" class="history-item history-${item.level}" onclick="reopenDishFromHistory(${idx})">
+        <span class="history-name">${icon} ${safeTitle}</span>
+        <span class="badge badge-${item.level}">${bLabel}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function reopenDishFromHistory(idx) {
+  const history = loadDishHistory();
+  const item = history[idx];
+  if (!item) return;
+  document.getElementById('dishInput').value = item.query || item.title;
+  searchDishIngredients(item.query || item.title);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 function quickSearchDish(name) {
   showView('dish');
@@ -1695,7 +1833,6 @@ function extractKnownFoodTokens(text) {
   for (const tok of KNOWN_FOOD_TOKENS) {
     const re = new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`);
     if (re.test(norm)) {
-      // avoid adding shorter duplicate if longer phrase already added (e.g. 'jamon serrano' + 'atun' vs 'atun rojo')
       if (!found.some(f => f.includes(tok) || tok.includes(f))) {
         found.push(tok);
       } else if (tok.includes(' ') && !found.includes(tok)) {
@@ -1715,49 +1852,57 @@ async function searchDishIngredients(forcedTitle = null) {
   const box = document.getElementById('dishResult');
   box.innerHTML = `<div class="card">${lang === 'es' ? 'Buscando ingredientes de' : 'Searching ingredients for'} "<strong>${query.replace(/</g, '&lt;')}</strong>"...</div>`;
 
-  // 1. Check built-in Spanish & popular dishes database
+  // 1. Built-in Spanish & popular dishes database
   const localMatches = findLocalDishes(query);
   if (localMatches.length) {
     const chosen = localMatches[0];
     const payload = {
       title: chosen.title,
+      query,
       ingredients: chosen.ingredients,
       source: lang === 'es' ? 'Base de datos de platos (España)' : 'Spanish Dish Database',
       alternatives: localMatches.slice(0, 4).map(m => m.title)
     };
     lastDishPayload = payload;
     const lvl = renderDishResult(payload);
+    saveDishToHistory(payload.title, lvl, query);
     showBabyAnimation(lvl);
     return;
   }
 
-  // 2. Try TheMealDB live recipe search
+  // 2. TheMealDB live recipe search
   const mealDb = await fetchTheMealDB(query);
   if (mealDb && mealDb.ingredients.length) {
+    mealDb.query = query;
     lastDishPayload = mealDb;
     const lvl = renderDishResult(mealDb);
+    saveDishToHistory(mealDb.title, lvl, query);
     showBabyAnimation(lvl);
     return;
   }
 
-  // 3. Try Wikipedia ES then EN
+  // 3. Wikipedia ES then EN
   let wiki = await fetchWikipediaDish(query, 'es');
   if (!wiki) wiki = await fetchWikipediaDish(query, 'en');
   if (wiki) {
+    wiki.query = query;
     lastDishPayload = wiki;
     const lvl = renderDishResult(wiki);
+    saveDishToHistory(wiki.title, lvl, query);
     showBabyAnimation(lvl);
     return;
   }
 
-  // 4. Direct keyword fallback on the typed text itself
+  // 4. Direct keyword fallback
   const fallbackPayload = {
     title: query,
+    query,
     ingredients: query.split(/[,+y]/i).map(s => s.trim()).filter(Boolean),
     source: lang === 'es' ? 'Análisis directo del texto' : 'Direct Dish Name Analysis'
   };
   lastDishPayload = fallbackPayload;
   const lvl = renderDishResult(fallbackPayload);
+  saveDishToHistory(fallbackPayload.title, lvl, query);
   showBabyAnimation(lvl);
 }
 
@@ -1770,7 +1915,6 @@ function renderDishResult(payload) {
     return { name: ing, level: res.level, findings: res.findings };
   });
 
-  // Also check the dish title itself in case a dish-level rule applies
   const titleCheck = analyzeText(payload.title, fullContext);
 
   const allFindings = [];
@@ -1783,7 +1927,6 @@ function renderDishResult(payload) {
     if (f.level !== 'green') allFindings.push({ ingredient: payload.title, ...f });
   });
 
-  // Deduplicate warnings
   const seen = new Set();
   const uniqueWarnings = allFindings.filter(w => {
     if (seen.has(w.en)) return false;
@@ -1889,6 +2032,7 @@ function renderGuide() {
 
 // Init
 renderGuide();
+renderDishHistory();
 </script>
 </body>
 </html>
