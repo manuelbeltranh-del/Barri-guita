@@ -9,8 +9,6 @@
 
   <!-- Barcode Scanner Library -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <!-- Client-side OCR Library (v5.1.1) -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 
   <style>
     :root {
@@ -102,9 +100,9 @@
       transition: transform 0.1s ease;
     }
     .big-action-btn:active { transform: scale(0.98); }
-    .big-action-btn.ocr-btn { border-color: #0d9488; background: linear-gradient(135deg, #ffffff, #f0fdfa); }
     .big-action-btn.bc-btn { border-color: #db2777; background: linear-gradient(135deg, #ffffff, #fdf2f8); }
     .big-action-btn.rec-btn { border-color: #7c3aed; background: linear-gradient(135deg, #ffffff, #f5f3ff); }
+    .big-action-btn.dish-btn { border-color: #0d9488; background: linear-gradient(135deg, #ffffff, #f0fdfa); }
 
     .big-icon {
       width: 52px;
@@ -116,9 +114,9 @@
       font-size: 1.65rem;
       flex-shrink: 0;
     }
-    .ocr-btn .big-icon { background: #ccfbf1; }
     .bc-btn .big-icon { background: #fce7f3; }
     .rec-btn .big-icon { background: #ede9fe; }
+    .dish-btn .big-icon { background: #ccfbf1; }
 
     .big-label { font-size: 1.05rem; font-weight: 800; color: var(--text); margin-bottom: 2px; }
     .big-desc { font-size: 0.82rem; color: var(--muted); font-weight: 400; }
@@ -178,7 +176,7 @@
     }
 
     input[type="text"], input[type="search"], textarea, select {
-      width: 100%; font-family: inherit; font-size: 0.92rem; padding: 10px 12px;
+      width: 100%; font-family: inherit; font-size: 0.94rem; padding: 11px 12px;
       border: 1.5px solid var(--border); border-radius: 12px; background: #fff; color: var(--text); outline: none;
     }
     input:focus, textarea:focus, select:focus { border-color: var(--primary); }
@@ -210,28 +208,37 @@
     .badge-green { background: #16a34a; color: #fff; }
     .badge-yellow { background: #eab308; color: #422006; }
     .badge-red { background: #dc2626; color: #fff; }
-    .badge-neutral { background: #64748b; color: #fff; }
 
     .product-header { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
     .product-header img {
-      width: 64px; height: 64px; object-fit: contain; background: #fff;
-      border-radius: 10px; border: 1px solid var(--border); padding: 4px;
+      width: 68px; height: 68px; object-fit: cover; background: #fff;
+      border-radius: 12px; border: 1px solid var(--border);
     }
 
     .reason-list { margin: 8px 0 0; padding-left: 18px; font-size: 0.88rem; }
     .reason-list li { margin-bottom: 4px; }
 
-    .hl-green { background: #bbf7d0; color: #14532d; padding: 1px 4px; border-radius: 4px; font-weight: 600; }
-    .hl-yellow { background: #fef08a; color: #713f12; padding: 1px 4px; border-radius: 4px; font-weight: 600; }
-    .hl-red { background: #fecaca; color: #7f1d1d; padding: 1px 4px; border-radius: 4px; font-weight: 600; }
+    .hl-green { background: #bbf7d0; color: #14532d; padding: 2px 6px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 2px; }
+    .hl-yellow { background: #fef08a; color: #713f12; padding: 2px 6px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 2px; }
+    .hl-red { background: #fecaca; color: #7f1d1d; padding: 2px 6px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 2px; }
 
-    /* Segmented mode switch */
-    .segmented { display: flex; background: #e2e8f0; padding: 4px; border-radius: 12px; margin-bottom: 12px; }
-    .segmented button {
-      flex: 1; background: transparent; color: var(--muted); padding: 8px 10px;
-      font-size: 0.84rem; border-radius: 9px;
+    /* Ingredient Chips inside Dish Analyzer */
+    .ing-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
     }
-    .segmented button.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .ing-chip {
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1.5px solid;
+    }
+    .ing-green { background: #f0fdf4; border-color: #86efac; color: #14532d; }
+    .ing-yellow { background: #fefce8; border-color: #fde047; color: #713f12; }
+    .ing-red { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
 
     /* Preview Canvases */
     .canvas-wrap {
@@ -239,7 +246,6 @@
       overflow: hidden; border: 1px solid var(--border); background: #0f172a; display: none;
     }
     .canvas-wrap canvas { width: 100%; height: auto; display: block; }
-    #ocrCanvas { cursor: pointer; }
 
     /* Progress bar */
     .progress-wrap { display: none; margin-top: 10px; }
@@ -254,19 +260,6 @@
       border: 1.5px solid var(--border); background: #fff; color: var(--text); cursor: pointer;
     }
     .pill.active { background: var(--text); color: #fff; border-color: var(--text); }
-
-    /* OCR Line Item */
-    .ocr-item { border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border-left: 5px solid; cursor: pointer; }
-    .ocr-item.status-green { background: #f0fdf4; border-color: #16a34a; }
-    .ocr-item.status-yellow { background: #fefce8; border-color: #eab308; }
-    .ocr-item.status-red { background: #fef2f2; border-color: #dc2626; }
-    .ocr-item.status-neutral { background: #f8fafc; border-color: #94a3b8; cursor: default; }
-
-    .ocr-item-head {
-      display: flex; justify-content: space-between; align-items: flex-start;
-      gap: 8px; font-weight: 700; font-size: 0.92rem;
-    }
-    .ocr-item-note { font-size: 0.82rem; margin-top: 4px; color: #334155; }
 
     /* Bottom Navigation */
     nav.bottom-nav {
@@ -304,10 +297,7 @@
       opacity: 1;
       transition: opacity 0.3s ease;
     }
-    .baby-overlay.fading-out {
-      opacity: 0;
-      pointer-events: none;
-    }
+    .baby-overlay.fading-out { opacity: 0; pointer-events: none; }
     .baby-card {
       width: 240px;
       border-radius: 28px;
@@ -321,12 +311,7 @@
     .baby-card.baby-yellow { background: #fef9c3; border-color: #eab308; color: #713f12; }
     .baby-card.baby-red { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
 
-    .baby-caption {
-      margin-top: 6px;
-      font-size: 1.05rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-    }
+    .baby-caption { margin-top: 6px; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; }
 
     @keyframes babyPopIn {
       0% { opacity: 0; transform: scale(0.55) translateY(20px); }
@@ -412,88 +397,40 @@
         </svg>
       </div>
       <h2 class="home-title">Barri-guita</h2>
-      <p class="home-sub" data-i18n="homeSub">Check if Spanish food, menus & products are safe during pregnancy.</p>
+      <p class="home-sub" data-i18n="homeSub">Check if Spanish food, dishes & products are safe during pregnancy.</p>
 
       <div class="home-buttons">
-        <button class="big-action-btn ocr-btn" onclick="showView('ocr')">
-          <div class="big-icon">📝</div>
-          <div>
-            <div class="big-label" data-i18n="homeBtnOcr">Scan Menu or Product (OCR)</div>
-            <div class="big-desc" data-i18n="homeBtnOcrDesc">Live camera or photo of restaurant menus & labels</div>
-          </div>
-        </button>
-
-        <button class="big-action-btn bc-btn" onclick="showView('barcode')">
+        <!-- 1st BUTTON: SCAN BARCODE (Opens camera directly!) -->
+        <button class="big-action-btn bc-btn" onclick="openBarcodeView()">
           <div class="big-icon">📷</div>
           <div>
             <div class="big-label" data-i18n="homeBtnBc">Scan Barcode</div>
-            <div class="big-desc" data-i18n="homeBtnBcDesc">Check Spanish supermarket products instantly</div>
+            <div class="big-desc" data-i18n="homeBtnBcDesc">Opens camera immediately to scan supermarket barcodes</div>
           </div>
         </button>
 
-        <button class="big-action-btn rec-btn" onclick="showView('recognize')">
+        <!-- 2nd BUTTON: RECOGNIZE PRODUCT (Opens camera directly!) -->
+        <button class="big-action-btn rec-btn" onclick="openRecognizeView()">
           <div class="big-icon">🍽️</div>
           <div>
             <div class="big-label" data-i18n="homeBtnRec">Recognize Product</div>
-            <div class="big-desc" data-i18n="homeBtnRecDesc">Take or upload a photo of a food/drink to classify it</div>
+            <div class="big-desc" data-i18n="homeBtnRecDesc">Opens camera immediately to identify & classify a food</div>
+          </div>
+        </button>
+
+        <!-- 3rd BUTTON: CHECK DISH / MEAL BY TYPING -->
+        <button class="big-action-btn dish-btn" onclick="openDishView()">
+          <div class="big-icon">🍲</div>
+          <div>
+            <div class="big-label" data-i18n="homeBtnDish">Check Dish or Meal</div>
+            <div class="big-desc" data-i18n="homeBtnDishDesc">Type a dish name to search its ingredients & safety</div>
           </div>
         </button>
       </div>
     </div>
   </section>
 
-  <!-- ==================== VIEW 2: OCR SCANNER ==================== -->
-  <section id="view-ocr" class="view-panel">
-    <div class="back-bar">
-      <button class="back-btn" onclick="showView('home')" data-i18n="backBtn">← Back</button>
-      <strong data-i18n="ocrTitle">Menu & Product OCR</strong>
-    </div>
-
-    <div class="card">
-      <div class="segmented">
-        <button id="modeMenuBtn" class="active" onclick="setOcrMode('menu')" data-i18n="modeMenu">🍽️ Restaurant Menu</button>
-        <button id="modeLabelBtn" onclick="setOcrMode('label')" data-i18n="modeLabel">🏷️ Product Ingredients</button>
-      </div>
-
-      <div id="ocrCamBox" class="cam-box hidden">
-        <video id="ocrVideo" autoplay playsinline muted></video>
-        <div class="cam-guide"></div>
-      </div>
-
-      <div class="btn-row">
-        <button id="openOcrCamBtn" class="btn-primary" onclick="startOcrCamera()" data-i18n="openCamOcr">📷 Open Camera</button>
-        <button id="captureOcrBtn" class="btn-primary hidden" onclick="captureOcrFrame()" data-i18n="captureOcr">📸 Capture & Scan</button>
-        <button id="stopOcrCamBtn" class="btn-danger hidden" onclick="stopOcrCamera()" data-i18n="stopCam">⏹ Close</button>
-
-        <div class="file-btn btn-secondary">
-          <span data-i18n="uploadPhoto">🖼️ Upload Photo</span>
-          <input type="file" accept="image/*" onchange="handleOcrUpload(event)" />
-        </div>
-      </div>
-
-      <div id="ocrError" class="verdict-box verdict-yellow hidden"></div>
-
-      <div class="progress-wrap" id="ocrProgressWrap">
-        <div class="progress-bar"><div class="progress-fill" id="ocrProgressFill"></div></div>
-        <div class="progress-text" id="ocrProgressText">Preparing OCR...</div>
-      </div>
-
-      <div class="canvas-wrap" id="canvasWrap">
-        <canvas id="ocrCanvas"></canvas>
-      </div>
-
-      <div id="canvasControls" class="btn-row hidden" style="margin-top:8px; margin-bottom:0;">
-        <button class="btn-outline btn-sm" onclick="rotateAndRescan()" data-i18n="rotateBtn">↻ Rotate 90° & Re-scan</button>
-      </div>
-
-      <div id="tapHint" class="subtitle hidden" style="margin-top:6px; margin-bottom:0; font-size:0.78rem;" data-i18n="tapBoxHint">💡 Tap any colored box on the photo to see why.</div>
-      <div id="tappedBoxDetail"></div>
-    </div>
-
-    <div id="ocrResults"></div>
-  </section>
-
-  <!-- ==================== VIEW 3: BARCODE SCANNER ==================== -->
+  <!-- ==================== VIEW 2: BARCODE SCANNER ==================== -->
   <section id="view-barcode" class="view-panel">
     <div class="back-bar">
       <button class="back-btn" onclick="showView('home')" data-i18n="backBtn">← Back</button>
@@ -501,13 +438,11 @@
     </div>
 
     <div class="card">
-      <p class="subtitle" data-i18n="bcSub">Point your camera at a Spanish supermarket barcode or upload a photo of it.</p>
-
       <div id="reader"></div>
 
       <div class="btn-row">
-        <button id="startScanBtn" class="btn-primary" onclick="startBarcodeCamera()" data-i18n="startCam">▶ Open Camera</button>
-        <button id="stopScanBtn" class="btn-danger hidden" onclick="stopBarcodeCamera()" data-i18n="stopCam">⏹ Close</button>
+        <button id="startScanBtn" class="btn-primary hidden" onclick="startBarcodeCamera()" data-i18n="restartCam">📷 Scan Another</button>
+        <button id="stopScanBtn" class="btn-danger hidden" onclick="stopBarcodeCamera()" data-i18n="stopCam">⏹ Stop Camera</button>
         <div class="file-btn btn-secondary">
           <span data-i18n="uploadBc">🖼️ Photo of Barcode</span>
           <input type="file" accept="image/*" onchange="scanBarcodeFromFile(event)" />
@@ -517,7 +452,7 @@
       <div id="cameraError" class="verdict-box verdict-yellow hidden"></div>
 
       <div class="input-group">
-        <input type="text" id="manualBarcode" inputmode="numeric" placeholder="e.g. 8410076472519" />
+        <input type="text" id="manualBarcode" inputmode="numeric" placeholder="Or type barcode digits (e.g. 8410076472519)" />
         <button class="btn-primary" style="flex:0 0 auto;" onclick="lookupManualBarcode()" data-i18n="checkBtn">Check</button>
       </div>
     </div>
@@ -525,7 +460,7 @@
     <div id="barcodeResult"></div>
   </section>
 
-  <!-- ==================== VIEW 4: RECOGNIZE PRODUCT (IMAGE VISION) ==================== -->
+  <!-- ==================== VIEW 3: RECOGNIZE PRODUCT (IMAGE VISION) ==================== -->
   <section id="view-recognize" class="view-panel">
     <div class="back-bar">
       <button class="back-btn" onclick="showView('home')" data-i18n="backBtn">← Back</button>
@@ -533,16 +468,14 @@
     </div>
 
     <div class="card">
-      <p class="subtitle" data-i18n="recSub">Take a picture or upload a photo of any dish, drink, or food item to identify it and classify it (Green / Yellow / Red).</p>
-
       <div id="recCamBox" class="cam-box hidden">
         <video id="recVideo" autoplay playsinline muted></video>
         <div class="cam-guide"></div>
       </div>
 
       <div class="btn-row">
-        <button id="openRecCamBtn" class="btn-primary" onclick="startRecognizeCamera()" data-i18n="openCamOcr">📷 Open Camera</button>
         <button id="captureRecBtn" class="btn-primary hidden" onclick="captureRecognizeFrame()" data-i18n="captureRec">📸 Capture & Recognize</button>
+        <button id="openRecCamBtn" class="btn-primary" onclick="startRecognizeCamera()" data-i18n="reopenCam">📷 Open Camera</button>
         <button id="stopRecCamBtn" class="btn-danger hidden" onclick="stopRecognizeCamera()" data-i18n="stopCam">⏹ Close</button>
 
         <div class="file-btn btn-secondary">
@@ -566,36 +499,49 @@
     <div id="recResult"></div>
   </section>
 
+  <!-- ==================== VIEW 4: CHECK DISH / MEAL BY TYPING ==================== -->
+  <section id="view-dish" class="view-panel">
+    <div class="back-bar">
+      <button class="back-btn" onclick="showView('home')" data-i18n="backBtn">← Back</button>
+      <strong data-i18n="dishTitle">Check Dish or Meal</strong>
+    </div>
+
+    <div class="card">
+      <p class="subtitle" data-i18n="dishSub">Type the name of any dish or meal (Spanish or international). We will find its ingredients and classify it Green, Yellow, or Red.</p>
+
+      <form onsubmit="event.preventDefault(); searchDishIngredients();" class="input-group" style="margin-top:0;">
+        <input type="search" id="dishInput" placeholder="e.g. Salmorejo, Paella, Croquetas de jamón, Ceviche..." autocomplete="off" />
+        <button type="submit" class="btn-primary" style="flex:0 0 auto;" data-i18n="analyzeDishBtn">Analyze</button>
+      </form>
+
+      <div class="filter-pills" style="margin-bottom:0;">
+        <button type="button" class="pill" onclick="quickSearchDish('Salmorejo')">Salmorejo</button>
+        <button type="button" class="pill" onclick="quickSearchDish('Paella de marisco')">Paella</button>
+        <button type="button" class="pill" onclick="quickSearchDish('Croquetas de jamón')">Croquetas</button>
+        <button type="button" class="pill" onclick="quickSearchDish('Boquerones en vinagre')">Boquerones</button>
+        <button type="button" class="pill" onclick="quickSearchDish('Tortilla de patatas')">Tortilla</button>
+      </div>
+    </div>
+
+    <div id="dishResult"></div>
+  </section>
+
   <!-- ==================== VIEW 5: GUIDE & OPTIONS TAB ==================== -->
   <section id="view-options" class="view-panel">
     <div class="card">
       <h2 class="section-title" data-i18n="settingsTitle">⚙️ Language & Tools</h2>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
         <span style="font-size:0.9rem; font-weight:600;" data-i18n="appLangLabel">App Language:</span>
         <button class="btn-outline btn-sm" id="langBtn" onclick="toggleLanguage()">English / Español</button>
       </div>
 
-      <div style="margin-bottom:12px;">
-        <label style="font-size:0.84rem; font-weight:600; display:block; margin-bottom:4px;" data-i18n="ocrLangLabel">OCR Recognition Language:</label>
-        <select id="ocrLangSelect" onchange="resetOcrWorker()">
-          <option value="spa">Español (Recommended / Fast)</option>
-          <option value="spa+eng">Español + English (Bilingual menus)</option>
-        </select>
-      </div>
-
       <details style="margin-top:8px;">
-        <summary style="cursor:pointer; font-size:0.88rem; font-weight:700; color:var(--primary);" data-i18n="toolsSummary">🧪 Manual Text & Sample Tests</summary>
-        <div style="margin-top:10px;">
-          <textarea id="manualOcrText" rows="4" placeholder="Paste menu dishes or ingredients here..."></textarea>
-          <div class="btn-row" style="margin-top:8px;">
-            <button class="btn-primary btn-sm" onclick="runManualTextFromOptions()" data-i18n="analyzeTextBtn">Analyze Text</button>
-            <button class="btn-outline btn-sm" onclick="loadSampleMenu()" data-i18n="sampleMenuBtn">✨ Sample Menu</button>
-          </div>
-          <div class="btn-row" style="margin-bottom:0;">
-            <button class="btn-outline btn-sm" onclick="testSampleBarcode('8480000807441')">Test: Gazpacho</button>
-            <button class="btn-outline btn-sm" onclick="testSampleBarcode('5449000000996')">Test: Coca-Cola</button>
-          </div>
+        <summary style="cursor:pointer; font-size:0.88rem; font-weight:700; color:var(--primary);" data-i18n="toolsSummary">🧪 Quick Sample Tests</summary>
+        <div class="btn-row" style="margin-top:10px; margin-bottom:0;">
+          <button class="btn-outline btn-sm" onclick="testSampleBarcode('8480000807441')">Barcode: Gazpacho</button>
+          <button class="btn-outline btn-sm" onclick="testSampleBarcode('5449000000996')">Barcode: Coca-Cola</button>
+          <button class="btn-outline btn-sm" onclick="quickSearchDish('Ensaladilla rusa')">Dish: Ensaladilla</button>
         </div>
       </details>
     </div>
@@ -609,7 +555,7 @@
     <div id="guideList"></div>
 
     <div class="disclaimer" data-i18n="disclaimer">
-      ⚠️ <strong>Medical Disclaimer:</strong> Barri-guita provides informational guidance based on public AESAN recommendations and Open Food Facts data. Always verify labels and consult your midwife (<em>matrona</em>) or OB-GYN.
+      ⚠️ <strong>Medical Disclaimer:</strong> Barri-guita provides informational guidance based on public AESAN recommendations, recipe references, and Open Food Facts data. Always verify labels/preparation and consult your midwife (<em>matrona</em>) or OB-GYN.
     </div>
   </section>
 </main>
@@ -644,31 +590,21 @@ function getBabySvg(level) {
   if (level === 'green') {
     return `
       <svg width="160" height="160" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
-        <!-- Sparkles -->
         <path class="anim-sparkle" d="M26 42 L29 34 L32 42 L40 45 L32 48 L29 56 L26 48 L18 45 Z" fill="#16a34a"/>
         <path class="anim-sparkle" style="animation-delay:0.25s" d="M126 30 L128 24 L130 30 L136 32 L130 34 L128 40 L126 34 L120 32 Z" fill="#eab308"/>
-
         <g class="anim-happy-body">
-          <!-- Body / Onesie -->
           <path d="M44 126 C44 108, 116 108, 116 126 L120 152 L40 152 Z" fill="#ffffff" stroke="#16a34a" stroke-width="3"/>
           <path d="M58 115 Q80 133 102 115 L104 138 Q80 148 56 138 Z" fill="#22c55e"/>
-          <!-- Ears -->
           <circle cx="37" cy="80" r="8" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
           <circle cx="123" cy="80" r="8" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
-          <!-- Head -->
           <circle cx="80" cy="78" r="42" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
-          <!-- Hair curl -->
           <path d="M74 37 C72 22, 92 21, 89 33 C87 38, 79 38, 81 33" fill="none" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
-          <!-- Rosy cheeks -->
           <ellipse cx="55" cy="87" rx="7" ry="4.5" fill="#fda4af" opacity="0.75"/>
           <ellipse cx="105" cy="87" rx="7" ry="4.5" fill="#fda4af" opacity="0.75"/>
-          <!-- Happy curved eyes -->
           <path d="M53 74 Q61 65 69 74" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
           <path d="M91 74 Q99 65 107 74" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
-          <!-- Beaming smile -->
           <path d="M64 89 Q80 106 96 89 Z" fill="#991b1b" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
           <path d="M71 97 Q80 92 89 97 Q80 102 71 97 Z" fill="#fb7185"/>
-          <!-- Thumbs up hand -->
           <g class="anim-thumb">
             <rect x="122" y="70" width="11" height="26" rx="5.5" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
             <rect x="115" y="92" width="24" height="22" rx="8" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
@@ -678,77 +614,52 @@ function getBabySvg(level) {
         </g>
       </svg>`;
   }
-
   if (level === 'yellow') {
     return `
       <svg width="160" height="160" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
-        <!-- Floating Question Marks -->
         <text class="anim-q1" x="20" y="50" font-size="24" font-weight="900" fill="#ca8a04">?</text>
         <text class="anim-q2" x="126" y="42" font-size="28" font-weight="900" fill="#d97706">?</text>
-
-        <!-- Body / Onesie -->
         <path d="M44 126 C44 108, 116 108, 116 126 L120 152 L40 152 Z" fill="#ffffff" stroke="#ca8a04" stroke-width="3"/>
         <path d="M58 115 Q80 133 102 115 L104 138 Q80 148 56 138 Z" fill="#eab308"/>
-
         <g class="anim-think-head">
-          <!-- Ears -->
           <circle cx="37" cy="80" r="8" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
           <circle cx="123" cy="80" r="8" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
-          <!-- Head -->
           <circle cx="80" cy="78" r="42" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
-          <!-- Hair curl -->
           <path d="M74 37 C72 22, 92 21, 89 33 C87 38, 79 38, 81 33" fill="none" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
-          <!-- Cheeks -->
           <ellipse cx="54" cy="86" rx="6" ry="4" fill="#fda4af" opacity="0.6"/>
           <ellipse cx="106" cy="86" rx="6" ry="4" fill="#fda4af" opacity="0.6"/>
-          <!-- Doubtful Eyebrows -->
           <path d="M51 62 Q61 55 69 61" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
           <path d="M91 64 Q100 62 108 65" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
-          <!-- Side-glancing eyes -->
           <circle cx="61" cy="74" r="6.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
           <circle cx="63.5" cy="72.5" r="3.5" fill="#1e293b"/>
           <circle cx="99" cy="74" r="6.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
           <circle cx="101.5" cy="72.5" r="3.5" fill="#1e293b"/>
-          <!-- Wavy doubtful mouth -->
           <path d="M68 94 Q75 90 81 94 T94 92" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
-          <!-- Pensive hand on chin -->
           <path d="M96 122 L88 106" stroke="#ffe0bd" stroke-width="11" stroke-linecap="round"/>
           <ellipse cx="86" cy="105" rx="11" ry="8" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
           <line x1="78" y1="103" x2="86" y2="103" stroke="#d99b66" stroke-width="2" stroke-linecap="round"/>
         </g>
       </svg>`;
   }
-
-  // RED: Crying Baby
   return `
     <svg width="160" height="160" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
-      <!-- Body / Onesie -->
       <path d="M44 126 C44 108, 116 108, 116 126 L120 152 L40 152 Z" fill="#ffffff" stroke="#dc2626" stroke-width="3"/>
       <path d="M58 115 Q80 133 102 115 L104 138 Q80 148 56 138 Z" fill="#ef4444"/>
-
       <g class="anim-cry-shake">
-        <!-- Ears -->
         <circle cx="37" cy="80" r="8" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
         <circle cx="123" cy="80" r="8" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
-        <!-- Head -->
         <circle cx="80" cy="78" r="42" fill="#ffe0bd" stroke="#d99b66" stroke-width="2.5"/>
-        <!-- Hair curl -->
         <path d="M74 37 C72 22, 92 21, 89 33 C87 38, 79 38, 81 33" fill="none" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
-        <!-- Red cheeks -->
         <ellipse cx="53" cy="87" rx="7" ry="4.5" fill="#f87171" opacity="0.65"/>
         <ellipse cx="107" cy="87" rx="7" ry="4.5" fill="#f87171" opacity="0.65"/>
-        <!-- Sad eyebrows -->
         <path d="M52 61 L68 67" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
         <path d="M108 61 L92 67" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
-        <!-- Squeezed crying eyes (> <) -->
         <path d="M54 71 L66 77 L54 83" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M106 71 L94 77 L106 83" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <!-- Animated Falling Tears -->
         <path class="anim-tear-1" d="M56 83 C52 90, 52 96, 56 96 C60 96, 60 90, 56 83 Z" fill="#38bdf8"/>
         <path class="anim-tear-2" d="M104 83 C100 90, 100 96, 104 96 C108 96, 108 90, 104 83 Z" fill="#38bdf8"/>
         <path class="anim-tear-2" d="M47 85 C44 91, 44 95, 47 95 C50 95, 50 91, 47 85 Z" fill="#0ea5e9"/>
         <path class="anim-tear-1" d="M113 85 C110 91, 110 95, 113 95 C116 95, 116 91, 113 85 Z" fill="#0ea5e9"/>
-        <!-- Open Wailing Mouth -->
         <ellipse cx="80" cy="99" rx="13" ry="10" fill="#991b1b" stroke="#1e293b" stroke-width="2"/>
         <ellipse cx="80" cy="104" rx="7.5" ry="4" fill="#fb7185"/>
       </g>
@@ -776,14 +687,8 @@ function showBabyAnimation(level) {
   };
   caption.textContent = captions[level];
 
-  // Visible for exactly 2 seconds (1.7s solid + 0.3s fade out)
-  babyTimerFade = setTimeout(() => {
-    overlay.classList.add('fading-out');
-  }, 1700);
-
-  babyTimerHide = setTimeout(() => {
-    hideBabyAnimation();
-  }, 2000);
+  babyTimerFade = setTimeout(() => { overlay.classList.add('fading-out'); }, 1700);
+  babyTimerHide = setTimeout(() => { hideBabyAnimation(); }, 2000);
 }
 
 /* ==========================================================================
@@ -794,99 +699,81 @@ let lang = 'en';
 const I18N = {
   en: {
     headerSub: "Spain Pregnancy Food Guide",
-    homeSub: "Check if Spanish food, menus & products are safe during pregnancy.",
-    homeBtnOcr: "Scan Menu or Product (OCR)",
-    homeBtnOcrDesc: "Live camera or photo of restaurant menus & labels",
+    homeSub: "Check if Spanish food, dishes & products are safe during pregnancy.",
     homeBtnBc: "Scan Barcode",
-    homeBtnBcDesc: "Check Spanish supermarket products instantly",
+    homeBtnBcDesc: "Opens camera immediately to scan supermarket barcodes",
     homeBtnRec: "Recognize Product",
-    homeBtnRecDesc: "Take or upload a photo of a food/drink to classify it",
+    homeBtnRecDesc: "Opens camera immediately to identify & classify a food",
+    homeBtnDish: "Check Dish or Meal",
+    homeBtnDishDesc: "Type a dish name to search its ingredients & safety",
     backBtn: "← Back",
-    ocrTitle: "Menu & Product OCR",
-    modeMenu: "🍽️ Restaurant Menu",
-    modeLabel: "🏷️ Product Ingredients",
-    openCamOcr: "📷 Open Camera",
-    captureOcr: "📸 Capture & Scan",
-    captureRec: "📸 Capture & Recognize",
-    stopCam: "⏹ Close",
-    uploadPhoto: "🖼️ Upload Photo",
-    rotateBtn: "↻ Rotate 90° & Re-scan",
-    tapBoxHint: "💡 Tap any colored box on the photo to see why.",
     bcTitle: "Scan Barcode",
-    bcSub: "Point your camera at a Spanish supermarket barcode or upload a photo of it.",
-    startCam: "▶ Open Camera",
+    restartCam: "📷 Scan Another",
+    reopenCam: "📷 Open Camera",
+    stopCam: "⏹ Close",
     uploadBc: "🖼️ Photo of Barcode",
     checkBtn: "Check",
     recTitle: "Recognize Product",
-    recSub: "Take a picture or upload a photo of any dish, drink, or food item to identify it and classify it (Green / Yellow / Red).",
+    captureRec: "📸 Capture & Recognize",
+    uploadPhoto: "🖼️ Upload Photo",
+    dishTitle: "Check Dish or Meal",
+    dishSub: "Type the name of any dish or meal (Spanish or international). We will find its ingredients and classify it Green, Yellow, or Red.",
+    analyzeDishBtn: "Analyze",
     settingsTitle: "⚙️ Language & Tools",
     appLangLabel: "App Language:",
-    ocrLangLabel: "OCR Recognition Language:",
-    toolsSummary: "🧪 Manual Text & Sample Tests",
-    analyzeTextBtn: "Analyze Text",
-    sampleMenuBtn: "✨ Sample Menu",
+    toolsSummary: "🧪 Quick Sample Tests",
     guideTitle: "🇪🇸 Spain Pregnancy Food Guide (AESAN)",
     guideSub: "Quick search based on AESAN recommendations.",
     navHome: "Home",
     navOptions: "Guide & Options",
-    disclaimer: "⚠️ <strong>Medical Disclaimer:</strong> Barri-guita provides informational guidance based on public AESAN recommendations and Open Food Facts data. Always verify labels and consult your midwife (<em>matrona</em>) or OB-GYN.",
+    disclaimer: "⚠️ <strong>Medical Disclaimer:</strong> Barri-guita provides informational guidance based on public AESAN recommendations, recipe references, and Open Food Facts data. Always verify labels/preparation and consult your midwife (<em>matrona</em>) or OB-GYN.",
     statusGreen: "GOOD TO EAT",
     statusYellow: "WATCH OUT / CHECK",
     statusRed: "AVOID",
-    statusNeutral: "INFO / HEADER",
     loadingProduct: "Looking up product in Open Food Facts...",
-    notFound: "Product not found in Open Food Facts. Try scanning the ingredient label directly with OCR!",
-    scanLabelBtn: "📝 Scan Ingredients with OCR Instead",
-    noIngredients: "Ingredient list missing in database. Please scan the physical ingredient label with OCR.",
-    camErrorMsg: "Camera could not be opened. Check camera permissions and make sure you opened the page via HTTPS. You can still use 'Upload Photo'."
+    notFound: "Product not found in Open Food Facts. Try checking it by dish/name in 'Check Dish or Meal'!",
+    searchDishBtn: "🍲 Check by Dish / Name",
+    noIngredients: "Ingredient list missing in database. Try checking the dish/meal by name.",
+    camErrorMsg: "Camera could not be opened automatically. Check permissions and HTTPS, or use 'Upload Photo'."
   },
   es: {
     headerSub: "Guía de Alimentación en el Embarazo",
-    homeSub: "Comprueba si la comida, cartas y productos en España son seguros.",
-    homeBtnOcr: "Escanear Carta o Producto (OCR)",
-    homeBtnOcrDesc: "Cámara en directo o foto de cartas de restaurante y etiquetas",
+    homeSub: "Comprueba si la comida, platos y productos en España son seguros.",
     homeBtnBc: "Escanear Código de Barras",
-    homeBtnBcDesc: "Comprueba productos de supermercado al instante",
+    homeBtnBcDesc: "Abre la cámara al instante para escanear códigos de supermercado",
     homeBtnRec: "Reconocer Producto",
-    homeBtnRecDesc: "Haz o sube una foto de un alimento o bebida para clasificarlo",
+    homeBtnRecDesc: "Abre la cámara al instante para identificar y clasificar alimentos",
+    homeBtnDish: "Consultar Plato o Comida",
+    homeBtnDishDesc: "Escribe el nombre de un plato para analizar sus ingredientes",
     backBtn: "← Volver",
-    ocrTitle: "Escáner OCR de Cartas y Productos",
-    modeMenu: "🍽️ Carta / Menú",
-    modeLabel: "🏷️ Ingredientes",
-    openCamOcr: "📷 Abrir Cámara",
-    captureOcr: "📸 Capturar y Leer",
-    captureRec: "📸 Capturar y Reconocer",
-    stopCam: "⏹ Cerrar",
-    uploadPhoto: "🖼️ Subir Foto",
-    rotateBtn: "↻ Girar 90° y Releer",
-    tapBoxHint: "💡 Toca cualquier recuadro de color en la foto para ver el motivo.",
     bcTitle: "Escanear Código de Barras",
-    bcSub: "Apunta con la cámara al código de barras o sube una foto.",
-    startCam: "▶ Abrir Cámara",
+    restartCam: "📷 Escanear Otro",
+    reopenCam: "📷 Abrir Cámara",
+    stopCam: "⏹ Cerrar",
     uploadBc: "🖼️ Foto del Código",
     checkBtn: "Consultar",
     recTitle: "Reconocer Producto",
-    recSub: "Haz o sube una foto de cualquier plato, bebida o alimento para identificarlo y clasificarlo (Verde / Amarillo / Rojo).",
+    captureRec: "📸 Capturar y Reconocer",
+    uploadPhoto: "🖼️ Subir Foto",
+    dishTitle: "Consultar Plato o Comida",
+    dishSub: "Escribe cualquier plato o comida (española o internacional). Buscaremos sus ingredientes y lo clasificaremos en Verde, Amarillo o Rojo.",
+    analyzeDishBtn: "Analizar",
     settingsTitle: "⚙️ Idioma y Herramientas",
     appLangLabel: "Idioma de la App:",
-    ocrLangLabel: "Idioma del OCR:",
-    toolsSummary: "🧪 Texto Manual y Pruebas de Ejemplo",
-    analyzeTextBtn: "Analizar Texto",
-    sampleMenuBtn: "✨ Carta Ejemplo",
+    toolsSummary: "🧪 Pruebas Rápidas",
     guideTitle: "🇪🇸 Guía Embarazo España (AESAN)",
     guideSub: "Buscador rápido según las recomendaciones de la AESAN.",
     navHome: "Inicio",
     navOptions: "Guía y Opciones",
-    disclaimer: "⚠️ <strong>Aviso médico:</strong> Barri-guita es una herramienta informativa basada en las guías públicas de la AESAN y Open Food Facts. Revisa siempre la etiqueta física y consulta con tu matrona o ginecólogo/a.",
+    disclaimer: "⚠️ <strong>Aviso médico:</strong> Barri-guita es una herramienta informativa basada en las guías públicas de la AESAN, recetas de referencia y Open Food Facts. Revisa siempre la preparación y consulta con tu matrona o ginecólogo/a.",
     statusGreen: "BUENO PARA COMER",
     statusYellow: "PRECAUCIÓN / REVISAR",
     statusRed: "EVITAR COMPLETAMENTE",
-    statusNeutral: "TÍTULO / PRECIO",
     loadingProduct: "Buscando producto en Open Food Facts...",
-    notFound: "Producto no encontrado en Open Food Facts. ¡Prueba a escanear los ingredientes directamente con el OCR!",
-    scanLabelBtn: "📝 Escanear Ingredientes con OCR",
-    noIngredients: "Falta la lista de ingredientes en la base de datos. Escanea la etiqueta física con el OCR.",
-    camErrorMsg: "No se pudo abrir la cámara. Comprueba los permisos y que estés usando HTTPS. También puedes usar 'Subir Foto'."
+    notFound: "Producto no encontrado en Open Food Facts. ¡Prueba a consultarlo en 'Consultar Plato o Comida'!",
+    searchDishBtn: "🍲 Consultar por Nombre / Plato",
+    noIngredients: "Falta la lista de ingredientes en la base de datos.",
+    camErrorMsg: "No se pudo abrir la cámara automáticamente. Revisa permisos y HTTPS, o usa 'Subir Foto'."
   }
 };
 
@@ -901,15 +788,14 @@ function toggleLanguage() {
   });
   document.getElementById('headerSub').textContent = t('headerSub');
   renderGuide();
-  if (lastOcrLines.length) renderOcrSummaryAndList();
   if (lastRecMatches.length) renderRecognitionResult(lastRecMatches, lastRecEngine);
+  if (lastDishPayload) renderDishResult(lastDishPayload);
 }
 
 /* ==========================================================================
-   2. NAVIGATION / VIEW SWITCHING
+   2. NAVIGATION & 1-CLICK DIRECT CAMERA OPENING
    ========================================================================== */
 function showView(viewName) {
-  stopOcrCamera();
   stopBarcodeCamera();
   stopRecognizeCamera();
 
@@ -921,8 +807,23 @@ function showView(viewName) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+function openBarcodeView() {
+  showView('barcode');
+  startBarcodeCamera(); // Opens camera in 1 click!
+}
+
+function openRecognizeView() {
+  showView('recognize');
+  startRecognizeCamera(); // Opens camera in 1 click!
+}
+
+function openDishView() {
+  showView('dish');
+  setTimeout(() => { document.getElementById('dishInput').focus(); }, 60);
+}
+
 /* ==========================================================================
-   3. SPAIN PREGNANCY RULE ENGINE (PASTEURIZED = NO WARNING!)
+   3. SPAIN PREGNANCY RULE ENGINE (PASTEURIZED = NO WARNING, COOKED VEG = SAFE)
    ========================================================================== */
 function normalize(str) {
   return (str || '')
@@ -945,22 +846,22 @@ const RULES = [
   },
   {
     level: 'red', category: 'fish',
-    pattern: /\b(sushi|sashimi|nigiri|maki|uramaki|poke|ceviche|cebiche|boquerones en vinagre|anchoas en vinagre|salmon ahumado|trucha ahumada|bacalao ahumado|pescado ahumado|ahumado refrigerado|tartar de atun|tartar de salmon|carpaccio de|ostras|almejas crudas|mejillones crudos|raw fish|smoked salmon|oysters)\b/,
+    pattern: /\b(sushi|sashimi|nigiri|maki|uramaki|poke|ceviche|cebiche|boquerones en vinagre|anchoas en vinagre|salmon ahumado|trucha ahumada|bacalao ahumado|pescado ahumado|ahumado refrigerado|tartar de atun|tartar de salmon|carpaccio de|ostras|almejas crudas|mejillones crudos|raw fish|smoked salmon|oysters|raw salmon|raw tuna)\b/,
     en: "Raw, marinated, or cold-smoked fish/shellfish: Avoid due to Listeria and Anisakis risk.",
     es: "Pescado o marisco crudo, marinado (ej. boquerones en vinagre) o ahumado refrigerado: evitar por riesgo de listeria y anisakis."
   },
   {
     level: 'red', category: 'meat',
-    pattern: /\b(steak tartar|carne cruda|carpaccio|tataki|jamon serrano|jamon iberico|paleta iberica|tabla de ibericos|fuet|salchichon|chorizo|lomo embuchado|cana de lomo|salami|sobrasada|cecina|longaniza curada|prosciutto|cured ham|raw meat)\b/,
-    exceptPattern: /\b(cocinad|horno|pizza|croqueta|rehogad|frit|guisad|lentejas|fabada|cocido|caliente)\b/,
-    en: "Raw or cured meat (jamón, chorizo, fuet, carpaccio): Avoid raw per AESAN (Toxoplasma & Listeria risk). Only safe if thoroughly cooked >70°C.",
+    pattern: /\b(steak tartar|carne cruda|carpaccio|tataki|jamon serrano|jamon iberico|paleta iberica|tabla de ibericos|fuet|salchichon|chorizo|lomo embuchado|cana de lomo|salami|sobrasada|cecina|longaniza curada|prosciutto|cured ham|raw meat|pepperoni)\b/,
+    exceptPattern: /\b(cocinad\w*|horno|pizza|croqueta|rehogad\w*|frit\w*|guisad\w*|lentejas|fabada|cocido|caliente)\b/,
+    en: "Raw or cured meat (jamón, chorizo, fuet, carpaccio): Avoid raw per AESAN (Toxoplasma & Listeria risk). Only safe if cooked >70°C.",
     es: "Carne cruda o embutido curado crudo (jamón serrano/ibérico, chorizo, fuet, salchichón): evitar en crudo según AESAN. Solo apto cocinado a >70 °C."
   },
   {
     level: 'yellow', category: 'meat',
-    pattern: /\b(croquetas de jamon|pizza.*jamon|lentejas con chorizo|fabada|cocido|huevos rotos con jamon|salmorejo)\b/,
-    en: "Check preparation: Safe ONLY if jamón/chorizo is cooked >70°C inside (not added raw on top after cooking, e.g. on salmorejo).",
-    es: "Confirmar preparación: apto SOLO si el jamón/embutido está cocinado a >70 °C (cuidado si lo ponen crudo por encima al servir)."
+    pattern: /\b(croquetas de jamon|pizza.*jamon|lentejas con chorizo|fabada|cocido|huevos rotos con jamon|pepperoni)\b/,
+    en: "Cooked cured meat: Safe ONLY if jamón/chorizo/pepperoni is heated >70°C inside (not added raw on top after cooking).",
+    es: "Embutido cocinado: apto SOLO si se ha cocinado a >70 °C por completo (cuidado si lo añaden crudo después de cocinar)."
   },
   {
     level: 'red', category: 'meat',
@@ -976,28 +877,34 @@ const RULES = [
   },
   {
     level: 'red', category: 'pasteurizable_dairy',
-    pattern: /\b(roquefort|cabrales|gorgonzola|queso azul|camembert|brie)\b/,
+    pattern: /\b(roquefort|cabrales|gorgonzola|queso azul|camembert|brie|blue cheese)\b/,
     en: "Soft/blue cheese (pasteurization not confirmed): Avoid unless made with pasteurized milk.",
     es: "Queso azul o blando (sin confirmar pasteurización): evitar salvo que sea de leche pasteurizada."
   },
   {
     level: 'red', category: 'pasteurizable_egg',
-    pattern: /\b(huevo crudo|huevos crudos|mayonesa casera|alioli casero|salsa holandesa|hollandaise|tiramisu|mousse de|merengue|huevo poche|huevos benedict|huevo pasado por agua|raw egg)\b/,
+    pattern: /\b(huevo crudo|huevos crudos|mayonesa casera|alioli casero|salsa holandesa|hollandaise|tiramisu|mousse de|merengue|huevo poche|huevos benedict|huevo pasado por agua|raw egg|yema cruda)\b/,
     en: "Raw or undercooked egg: Avoid homemade mayo/alioli, tiramisu, mousse, or runny eggs (Salmonella risk).",
     es: "Huevo crudo o poco hecho: evitar mayonesa/alioli casero, tiramisú, mousse o huevos poco cuajados (salmonella)."
   },
   {
     level: 'red', category: 'veg',
-    pattern: /\b(brotes|germinados|soja germinada|alfalfa|ensalada de bolsa|ensalada envasada|sandwich envasado|sprouts)\b/,
+    pattern: /\b(brotes|germinados|soja germinada|alfalfa|ensalada de bolsa|ensalada envasada|sandwich envasado|sprouts|bean sprouts)\b/,
     en: "Raw sprouts or pre-packaged ready-to-eat salads/sandwiches: Avoid per AESAN (Listeria & E. coli risk).",
     es: "Brotes crudos, ensaladas en bolsa o sándwiches envasados refrigerados: evitar según AESAN por listeria."
   },
   {
     level: 'red', category: 'alcohol',
-    pattern: /\b(vino|cerveza|cana|caña|tercio|jarra|clara|tinto de verano|sangria|cava|champan|champagne|vermut|sidra|licor|orujo|pacharan|gin|ginebra|vodka|ron|whisky|tequila|cocktail|coctel|mojito|copa de|alcohol)\b/,
-    exceptPattern: /\b(0[.,]0|sin alcohol|alcohol-free|0%)\b/,
+    pattern: /\b(vino|cerveza|cana|caña|tercio|jarra|clara|tinto de verano|sangria|cava|champan|champagne|vermut|sidra|licor|orujo|pacharan|gin|ginebra|vodka|ron|whisky|tequila|cocktail|coctel|mojito|copa de|alcohol|wine|beer|rum|brandy)\b/,
+    exceptPattern: /\b(0[.,]0|sin alcohol|alcohol-free|0%|vinagre|vinegar|al vino|carrillada|guisado)\b/,
     en: "Alcoholic beverage: Avoid completely during pregnancy — no safe level of alcohol exists. (If 0,0% alcohol-free, it is safe.)",
     es: "Bebida alcohólica: evitar completamente durante el embarazo (no existe dosis segura). (Si es 0,0% sin alcohol, es apta)."
+  },
+  {
+    level: 'yellow', category: 'alcohol',
+    pattern: /\b(al vino|vino tinto en salsa|vino blanco en salsa|flambeado|carrillada al vino|coq au vin|wine sauce)\b/,
+    en: "Recipe cooked with wine/alcohol: Most evaporates during long cooking, though small traces can remain if cooked briefly.",
+    es: "Receta cocinada con vino: la mayor parte se evapora al hervir/guisar largo, pero pueden quedar trazas si la cocción es corta."
   },
   {
     level: 'red', category: 'caffeine',
@@ -1014,7 +921,7 @@ const RULES = [
   },
   {
     level: 'yellow', category: 'meat',
-    pattern: /\b(jamon cocido|jamon york|jamon de york|pechuga de pavo|fiambre|mortadela|chopped|loncheado|productos carnicos loncheados)\b/,
+    pattern: /\b(jamon cocido|jamon york|jamon de york|pechuga de pavo|fiambre|mortadela|chopped|loncheado|productos carnicos loncheados|deli ham|cold cuts)\b/,
     en: "Cooked deli meat / cold sliced cuts: AESAN advises avoiding cold pre-sliced meats unless heated >70°C.",
     es: "Fiambre cocido / loncheado: la AESAN recomienda evitar los loncheados en frío salvo que se calienten a >70 °C."
   },
@@ -1032,34 +939,36 @@ const RULES = [
   },
   {
     level: 'yellow', category: 'fish',
-    pattern: /\b(boquerones|anchoas)\b/,
-    exceptPattern: /\b(frito|frita|andaluza|rebozado|plancha|cocinado)\b/,
+    pattern: /\b(boquerones|anchoas|anchovies)\b/,
+    exceptPattern: /\b(frito|frita|andaluza|rebozado|plancha|cocinado|fried)\b/,
     en: "Boquerones/Anchovies: Safe if fried/cooked. AVOID if 'en vinagre' (raw marinated).",
     es: "Boquerones/Anchoas: aptos fritos o cocinados. EVITAR si son 'en vinagre' (crudos)."
   },
   {
     level: 'yellow', category: 'pasteurizable_dairy',
-    pattern: /\b(queso|quesos|burrata|mozzarella|feta|manchego|parmesano|requeson|ricotta|mascarpone|cheddar|emmental|gouda|provolone|scamorza|cheese)\b/,
+    pattern: /\b(queso|quesos|burrata|mozzarella|feta|manchego|parmesano|parmesan|requeson|ricotta|mascarpone|cheddar|emmental|gouda|provolone|scamorza|cheese)\b/,
     en: "Cheese (pasteurization not stated): Safe if made with pasteurized milk (remove rind). Avoid raw milk.",
     es: "Queso (sin indicar pasteurización): apto si es de leche pasteurizada (quitar corteza). Evitar leche cruda."
   },
   {
     level: 'yellow', category: 'pasteurizable_egg',
-    pattern: /\b(tortilla|huevos rotos|huevo frito|revuelto|ensaladilla|mayonesa|alioli|flan|natillas|crema catalana|carbonara|egg)\b/,
-    en: "Egg / Sauce dish: Ask for eggs/tortilla fully cooked (no runny yolk). Verify industrial pasteurized mayo.",
-    es: "Plato con huevo/salsa: pedir tortilla o huevos muy cuajados. En ensaladilla/mayonesa, verificar que sea industrial pasteurizada."
+    pattern: /\b(tortilla|huevos rotos|huevo frito|revuelto|ensaladilla|mayonesa|mayonnaise|alioli|flan|natillas|crema catalana|carbonara|huevo|huevos|eggs?)\b/,
+    exceptPattern: /\b(huevo duro|huevo cocido|hard-boiled|pasteurizad\w*)\b/,
+    en: "Egg / Sauce dish: Ensure eggs are fully cooked (no runny yolk) and mayo/sauces use pasteurized egg.",
+    es: "Huevo / salsa: pedir huevos bien cuajados (sin líquido) y confirmar mayonesa/salsa industrial pasteurizada."
   },
   {
     level: 'yellow', category: 'meat',
-    pattern: /\b(solomillo|entrecot|chuleton|churrasco|vaca|buey|ternera|hamburguesa|burger|secreto|presa|pluma|carrillera|cordero|magret|pato|pork|beef|steak)\b/,
+    pattern: /\b(solomillo|entrecot|chuleton|churrasco|vaca|buey|ternera|hamburguesa|burger|secreto|presa|pluma|carrillera|cordero|magret|pato|pork|beef|steak|lamb)\b/,
+    exceptPattern: /\b(estofad\w*|guisad\w*|cocido|lentejas|fabada|bolonesa|boloñesa|lasana|lasaña)\b/,
     en: "Meat dish: Safe ONLY if cooked well-done (>71°C inside, no pink center).",
     es: "Carne: pedir siempre MUY HECHA (>71 °C en el centro, sin partes rosadas)."
   },
   {
     level: 'yellow', category: 'pasteurizable_veg',
-    pattern: /\b(ensalada|lechuga|tomate|crudite|gazpacho|ajoblanco|ajo blanco|salad)\b/,
-    en: "Raw veggies/salads: Ensure vegetables are thoroughly washed/disinfected, or choose pasteurized gazpacho.",
-    es: "Verduras crudas/ensaladas: asegurar buen lavado/desinfección o elegir gazpacho pasteurizado."
+    pattern: /\b(ensalada|lechuga|tomate crudo|verdura cruda|verduras crudas|vegetales crudos|crudite|gazpacho|salmorejo|ajoblanco|ajo blanco|salad|lettuce|raw tomato|raw vegetable)\b/,
+    en: "Raw veggies/salads: Ensure vegetables are thoroughly washed/disinfected, or choose pasteurized gazpacho/salmorejo.",
+    es: "Verduras crudas/ensaladas: asegurar buen lavado/desinfección o elegir gazpacho/salmorejo pasteurizado."
   },
   {
     level: 'yellow', category: 'caffeine',
@@ -1070,15 +979,15 @@ const RULES = [
   },
   {
     level: 'yellow', category: 'herbs',
-    pattern: /\b(poleo|menta poleo|salvia|regaliz|infusion|manzanilla|tila|hierba)\b/,
+    pattern: /\b(poleo|menta poleo|salvia|regaliz|infusion|manzanilla|tila|herbal tea)\b/,
     en: "Herbal tea: Avoid poleo menta, sage, and excess licorice. Check specific herbs with your midwife.",
     es: "Infusión: evitar poleo menta, salvia y exceso de regaliz. Consultar cada planta."
   },
   {
     level: 'green', category: 'safe',
-    pattern: /\b(pasteurizad\w*|pasterizad\w*|pasteurised|pasteurized|uht|esterilizad\w*|yogur|yogurt|yoghourt|0[.,]0|descafeinad\w*|decaf|agua|water|pollo a la plancha|pechuga de pollo|arroz con pollo|merluza|lubina|dorada|lenguado|rape|gallo|bacalao al horno|bacalao a la|sardinas a la plancha|boquerones fritos|calamares|rabas|sepia|pulpo|gambas|langostinos|paella|fideua|pasta|espaguetis|macarrones|lentejas|garbanzos|judias|alubias|pisto|verduras a la plancha|parrillada de verduras|crema de verduras|sopa de|patatas fritas|patatas bravas|patatas asadas|pan|tostada|aceite de oliva|fruta|manzana|platano|naranja|pera|almendras|nueces|croquetas de pollo|croquetas de bacalao)\b/,
-    en: "Safe during pregnancy (pasteurized or cooked/low-risk option).",
-    es: "Opción segura en el embarazo (producto pasteurizado o cocinado de bajo riesgo)."
+    pattern: /\b(pasteurizad\w*|pasterizad\w*|pasteurised|pasteurized|uht|esterilizad\w*|yogur|yogurt|yoghourt|0[.,]0|descafeinad\w*|decaf|agua|water|pollo|chicken|pavo|conejo|merluza|lubina|dorada|lenguado|rape|gallo|bacalao|sardinas|boquerones fritos|calamares|rabas|sepia|pulpo|gambas|langostinos|mejillones cocidos|paella|fideua|pasta|espaguetis|macarrones|arroz|rice|lentejas|garbanzos|judias|alubias|pisto|patata|patatas|potato|tomate|tomato|cebolla|onion|ajo|garlic|pimiento|zanahoria|calabacin|berenjena|pan|bread|tostada|aceite de oliva|olive oil|vinagre|vinegar|sal|azafran|pimenton|fruta|manzana|platano|naranja|pera|aguacate|avocado|almendras|nueces|huevo duro|huevo cocido)\b/,
+    en: "Safe during pregnancy (pasteurized, cooked, or low-risk ingredient).",
+    es: "Ingrediente seguro en el embarazo (pasteurizado, cocinado o de bajo riesgo)."
   }
 ];
 
@@ -1135,17 +1044,8 @@ function analyzeText(rawText, fullContextText = '') {
   return { level, findings: unique };
 }
 
-function isNonFoodLine(rawLine) {
-  const s = rawLine.trim();
-  const norm = normalize(s);
-  if (s.length < 3) return true;
-  if (/^[\d\s.,€$£/%+\-]+$/.test(s)) return true;
-  if (/^(entrantes|primeros|segundos|postres|bebidas|vinos|carta|menu|menu del dia|tapas|raciones|carnes|pescados|ensaladas|alergenos|iva incluido|precio)$/i.test(norm)) return true;
-  return false;
-}
-
 /* ==========================================================================
-   4. BARCODE SCANNER + OPEN FOOD FACTS
+   4. BARCODE SCANNER (AUTO-OPENS CAMERA IN 1 CLICK)
    ========================================================================== */
 let html5QrCode = null;
 let isBarcodeScanning = false;
@@ -1153,10 +1053,11 @@ let isBarcodeScanning = false;
 async function startBarcodeCamera() {
   const errBox = document.getElementById('cameraError');
   errBox.classList.add('hidden');
+  document.getElementById('startScanBtn').classList.add('hidden');
+  document.getElementById('stopScanBtn').classList.remove('hidden');
+
   try {
     if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
-    document.getElementById('startScanBtn').classList.add('hidden');
-    document.getElementById('stopScanBtn').classList.remove('hidden');
     isBarcodeScanning = true;
 
     await html5QrCode.start(
@@ -1209,7 +1110,10 @@ async function scanBarcodeFromFile(e) {
 
 function lookupManualBarcode() {
   const code = document.getElementById('manualBarcode').value.trim().replace(/\D/g, '');
-  if (code) lookupBarcode(code);
+  if (code) {
+    stopBarcodeCamera();
+    lookupBarcode(code);
+  }
 }
 
 function testSampleBarcode(code) {
@@ -1245,7 +1149,7 @@ async function lookupBarcode(barcode) {
           <div class="verdict-box verdict-yellow">
             <strong>${t('notFound')}</strong>
             <div style="margin-top:10px;">
-              <button class="btn-primary" onclick="jumpToIngredientOcr()">${t('scanLabelBtn')}</button>
+              <button class="btn-primary" onclick="openDishView()">${t('searchDishBtn')}</button>
             </div>
           </div>
         </div>`;
@@ -1314,458 +1218,17 @@ async function lookupBarcode(barcode) {
             </div>
           </div>
         ` : ''}
-
-        <div style="margin-top:10px;">
-          <button class="btn-outline btn-sm" onclick="jumpToIngredientOcr()">${t('scanLabelBtn')}</button>
-        </div>
       </div>
     `;
 
-    // Trigger 2-second cartoon baby animation
     showBabyAnimation(analysis.level);
   } catch (err) {
     box.innerHTML = `<div class="card"><div class="verdict-box verdict-red">Error connecting to Open Food Facts. Check your internet connection.</div></div>`;
   }
 }
 
-function jumpToIngredientOcr() {
-  setOcrMode('label');
-  showView('ocr');
-}
-
 /* ==========================================================================
-   5. OCR SCANNER (LIVE CAMERA + FILE UPLOAD + PREPROCESSING + TESSERACT v5)
-   ========================================================================== */
-let ocrMode = 'menu';
-let ocrStream = null;
-let ocrWorker = null;
-let ocrWorkerLang = null;
-let lastOcrLines = [];
-let currentFilter = 'all';
-let baseImageBitmap = null;
-let currentSourceImg = null;
-
-function setOcrMode(mode) {
-  ocrMode = mode;
-  document.getElementById('modeMenuBtn').classList.toggle('active', mode === 'menu');
-  document.getElementById('modeLabelBtn').classList.toggle('active', mode === 'label');
-  if (lastOcrLines.length) {
-    const rawLines = lastOcrLines.map(l => ({ text: l.text, bbox: l.bbox }));
-    processOcrLines(rawLines);
-    renderOcrSummaryAndList();
-    redrawCanvasBoxes();
-  }
-}
-
-function resetOcrWorker() {
-  if (ocrWorker) {
-    try { ocrWorker.terminate(); } catch (e) {}
-    ocrWorker = null;
-    ocrWorkerLang = null;
-  }
-}
-
-async function startOcrCamera() {
-  const errBox = document.getElementById('ocrError');
-  errBox.classList.add('hidden');
-  try {
-    stopOcrCamera();
-    ocrStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-      audio: false
-    });
-    const video = document.getElementById('ocrVideo');
-    video.srcObject = ocrStream;
-    await video.play();
-
-    document.getElementById('ocrCamBox').classList.remove('hidden');
-    document.getElementById('openOcrCamBtn').classList.add('hidden');
-    document.getElementById('captureOcrBtn').classList.remove('hidden');
-    document.getElementById('stopOcrCamBtn').classList.remove('hidden');
-  } catch (err) {
-    errBox.textContent = t('camErrorMsg');
-    errBox.classList.remove('hidden');
-  }
-}
-
-function stopOcrCamera() {
-  if (ocrStream) {
-    ocrStream.getTracks().forEach(track => track.stop());
-    ocrStream = null;
-  }
-  const video = document.getElementById('ocrVideo');
-  if (video) video.srcObject = null;
-  document.getElementById('ocrCamBox').classList.add('hidden');
-  document.getElementById('openOcrCamBtn').classList.remove('hidden');
-  document.getElementById('captureOcrBtn').classList.add('hidden');
-  document.getElementById('stopOcrCamBtn').classList.add('hidden');
-}
-
-async function captureOcrFrame() {
-  const video = document.getElementById('ocrVideo');
-  if (!video || !video.videoWidth) return;
-
-  const snapCanvas = document.createElement('canvas');
-  snapCanvas.width = video.videoWidth;
-  snapCanvas.height = video.videoHeight;
-  snapCanvas.getContext('2d').drawImage(video, 0, 0);
-
-  stopOcrCamera();
-  currentSourceImg = snapCanvas;
-  await runOcrOnDrawable(snapCanvas);
-}
-
-function handleOcrUpload(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  stopOcrCamera();
-
-  const errBox = document.getElementById('ocrError');
-  errBox.classList.add('hidden');
-
-  const reader = new FileReader();
-  reader.onload = () => {
-    const img = new Image();
-    img.onload = async () => {
-      currentSourceImg = img;
-      await runOcrOnDrawable(img);
-    };
-    img.onerror = () => {
-      errBox.textContent = lang === 'es' ? 'No se pudo cargar esa imagen.' : 'Could not load that image file.';
-      errBox.classList.remove('hidden');
-    };
-    img.src = reader.result;
-  };
-  reader.readAsDataURL(file);
-  e.target.value = '';
-}
-
-async function rotateAndRescan() {
-  if (!currentSourceImg) return;
-  const w = currentSourceImg.width;
-  const h = currentSourceImg.height;
-  const rotCanvas = document.createElement('canvas');
-  rotCanvas.width = h;
-  rotCanvas.height = w;
-  const rCtx = rotCanvas.getContext('2d');
-  rCtx.translate(h / 2, w / 2);
-  rCtx.rotate(Math.PI / 2);
-  rCtx.drawImage(currentSourceImg, -w / 2, -h / 2);
-  currentSourceImg = rotCanvas;
-  await runOcrOnDrawable(rotCanvas);
-}
-
-async function getOcrWorker(selectedLang) {
-  if (ocrWorker && ocrWorkerLang === selectedLang) return ocrWorker;
-  resetOcrWorker();
-
-  const progressFill = document.getElementById('ocrProgressFill');
-  const progressText = document.getElementById('ocrProgressText');
-
-  ocrWorker = await Tesseract.createWorker(selectedLang, 1, {
-    logger: m => {
-      if (m.status) {
-        const pct = Math.round((m.progress || 0) * 100);
-        progressFill.style.width = `${pct}%`;
-        progressText.textContent = `${m.status} (${pct}%)`;
-      }
-    }
-  });
-  ocrWorkerLang = selectedLang;
-  return ocrWorker;
-}
-
-function buildPreprocessedOcrDataUrl(displayCanvas) {
-  const w = displayCanvas.width;
-  const h = displayCanvas.height;
-  const off = document.createElement('canvas');
-  off.width = w;
-  off.height = h;
-  const octx = off.getContext('2d');
-  octx.drawImage(displayCanvas, 0, 0);
-
-  const imgData = octx.getImageData(0, 0, w, h);
-  const d = imgData.data;
-  const contrast = 1.35;
-  const intercept = 128 * (1 - contrast);
-
-  for (let i = 0; i < d.length; i += 4) {
-    let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-    g = g * contrast + intercept;
-    if (g < 0) g = 0;
-    else if (g > 255) g = 255;
-    d[i] = d[i + 1] = d[i + 2] = g;
-  }
-  octx.putImageData(imgData, 0, 0);
-  return off.toDataURL('image/jpeg', 0.92);
-}
-
-function triggerOcrBabyIfApplicable() {
-  const foodItems = lastOcrLines.filter(l => !l.isHeader);
-  if (!foodItems.length) return;
-  if (ocrMode === 'label') {
-    const fullText = lastOcrLines.map(l => l.text).join(', ');
-    const overall = analyzeText(fullText, fullText);
-    showBabyAnimation(overall.level);
-  } else if (foodItems.length === 1) {
-    showBabyAnimation(foodItems[0].level);
-  }
-}
-
-async function runOcrOnDrawable(drawable) {
-  const wrap = document.getElementById('canvasWrap');
-  const progressWrap = document.getElementById('ocrProgressWrap');
-  const progressFill = document.getElementById('ocrProgressFill');
-  const progressText = document.getElementById('ocrProgressText');
-  const tapHint = document.getElementById('tapHint');
-  const canvas = document.getElementById('ocrCanvas');
-  const ctx = canvas.getContext('2d');
-  const errBox = document.getElementById('ocrError');
-
-  errBox.classList.add('hidden');
-  document.getElementById('tappedBoxDetail').innerHTML = '';
-  document.getElementById('ocrResults').innerHTML = '';
-  document.getElementById('canvasControls').classList.add('hidden');
-  tapHint.classList.add('hidden');
-  progressWrap.style.display = 'block';
-  progressFill.style.width = '5%';
-  progressText.textContent = lang === 'es' ? 'Cargando motor OCR...' : 'Loading OCR engine...';
-
-  try {
-    const maxW = 1100;
-    const scale = drawable.width > maxW ? maxW / drawable.width : 1;
-    canvas.width = Math.round(drawable.width * scale);
-    canvas.height = Math.round(drawable.height * scale);
-    ctx.drawImage(drawable, 0, 0, canvas.width, canvas.height);
-
-    baseImageBitmap = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    wrap.style.display = 'block';
-    document.getElementById('canvasControls').classList.remove('hidden');
-
-    const ocrDataUrl = buildPreprocessedOcrDataUrl(canvas);
-    const selectedLang = document.getElementById('ocrLangSelect').value;
-    const worker = await getOcrWorker(selectedLang);
-
-    const { data } = await worker.recognize(ocrDataUrl);
-    document.getElementById('manualOcrText').value = data.text || '';
-
-    let rawLines = [];
-    if (Array.isArray(data.lines) && data.lines.length) {
-      rawLines = data.lines.map(l => ({ text: (l.text || '').trim(), bbox: l.bbox }));
-    } else if (data.text) {
-      rawLines = data.text.split('\n').map(txt => ({ text: txt.trim(), bbox: null }));
-    }
-
-    if (!rawLines.length || !rawLines.some(l => l.text.length > 2)) {
-      errBox.textContent = lang === 'es'
-        ? "No se detectó texto claro. Prueba a acercarte más, mejorar la luz o pulsar 'Girar 90°'."
-        : "No clear text detected. Try moving closer, improving lighting, or tapping 'Rotate 90°'.";
-      errBox.classList.remove('hidden');
-      return;
-    }
-
-    processOcrLines(rawLines);
-    redrawCanvasBoxes();
-    if (lastOcrLines.some(l => l.bbox)) tapHint.classList.remove('hidden');
-    renderOcrSummaryAndList();
-    triggerOcrBabyIfApplicable();
-  } catch (err) {
-    errBox.textContent = `OCR Error: ${err.message || err}`;
-    errBox.classList.remove('hidden');
-  } finally {
-    progressWrap.style.display = 'none';
-  }
-}
-
-function processOcrLines(rawLines) {
-  const fullDocumentText = rawLines.map(l => l.text).join(' ');
-  const contextForAnalysis = ocrMode === 'label' ? fullDocumentText : '';
-
-  lastOcrLines = rawLines
-    .filter(l => l.text && l.text.length > 1)
-    .map(l => {
-      if (ocrMode === 'menu' && isNonFoodLine(l.text)) {
-        return { text: l.text, bbox: l.bbox, level: 'neutral', findings: [], isHeader: true };
-      }
-      const res = analyzeText(l.text, contextForAnalysis);
-      return { text: l.text, bbox: l.bbox, level: res.level, findings: res.findings, isHeader: false };
-    });
-}
-
-function redrawCanvasBoxes() {
-  if (!baseImageBitmap) return;
-  const canvas = document.getElementById('ocrCanvas');
-  const ctx = canvas.getContext('2d');
-  ctx.putImageData(baseImageBitmap, 0, 0);
-
-  const colors = {
-    green: { fill: 'rgba(22, 163, 74, 0.28)', stroke: '#16a34a' },
-    yellow: { fill: 'rgba(234, 179, 8, 0.34)', stroke: '#ca8a04' },
-    red: { fill: 'rgba(220, 38, 38, 0.34)', stroke: '#dc2626' }
-  };
-
-  lastOcrLines.forEach(item => {
-    if (!item.bbox || item.level === 'neutral') return;
-    if (currentFilter !== 'all' && item.level !== currentFilter) return;
-    const c = colors[item.level];
-    const { x0, y0, x1, y1 } = item.bbox;
-    const pad = 4;
-    ctx.fillStyle = c.fill;
-    ctx.fillRect(x0 - pad, y0 - pad, (x1 - x0) + pad * 2, (y1 - y0) + pad * 2);
-    ctx.lineWidth = Math.max(2, Math.round(canvas.width / 350));
-    ctx.strokeStyle = c.stroke;
-    ctx.strokeRect(x0 - pad, y0 - pad, (x1 - x0) + pad * 2, (y1 - y0) + pad * 2);
-  });
-}
-
-document.getElementById('ocrCanvas').addEventListener('click', function(e) {
-  if (!lastOcrLines.length) return;
-  const rect = this.getBoundingClientRect();
-  const x = (e.clientX - rect.left) * (this.width / rect.width);
-  const y = (e.clientY - rect.top) * (this.height / rect.height);
-
-  const hit = lastOcrLines.find(item => {
-    if (!item.bbox || item.level === 'neutral') return false;
-    return x >= item.bbox.x0 - 8 && x <= item.bbox.x1 + 8 && y >= item.bbox.y0 - 8 && y <= item.bbox.y1 + 8;
-  });
-
-  const detail = document.getElementById('tappedBoxDetail');
-  detail.innerHTML = hit ? renderSingleOcrItem(hit, -1, true) : '';
-  if (hit) showBabyAnimation(hit.level);
-});
-
-function runManualTextFromOptions() {
-  const txt = document.getElementById('manualOcrText').value.trim();
-  if (!txt) return;
-  showView('ocr');
-  document.getElementById('canvasWrap').style.display = 'none';
-  document.getElementById('canvasControls').classList.add('hidden');
-  document.getElementById('tapHint').classList.add('hidden');
-  document.getElementById('tappedBoxDetail').innerHTML = '';
-  baseImageBitmap = null;
-
-  const lines = ocrMode === 'label'
-    ? txt.split(/[,;\n]/).map(s => ({ text: s.trim(), bbox: null }))
-    : txt.split('\n').map(s => ({ text: s.trim(), bbox: null }));
-
-  processOcrLines(lines);
-  renderOcrSummaryAndList();
-  triggerOcrBabyIfApplicable();
-}
-
-function loadSampleMenu() {
-  setOcrMode('menu');
-  const sample = [
-    "ENTRANTES Y TAPAS",
-    "Jamón ibérico de bellota - 18,00 €",
-    "Boquerones en vinagre - 9,50 €",
-    "Boquerones fritos a la andaluza - 10,50 €",
-    "Queso fresco pasteurizado con membrillo - 8,00 €",
-    "Tabla de quesos (Roquefort, Brie, Manchego) - 15,00 €",
-    "Gazpacho pasteurizado - 7,00 €",
-    "PESCADOS Y CARNES",
-    "Tataki de atún rojo - 19,50 €",
-    "Merluza a la plancha - 16,50 €",
-    "Solomillo de ternera - 22,00 €",
-    "BEBIDAS Y POSTRES",
-    "Tiramisú casero - 6,50 €",
-    "Cerveza 0,0% - 3,00 €",
-    "Copa de vino tinto Rioja - 4,00 €"
-  ].join('\n');
-
-  document.getElementById('manualOcrText').value = sample;
-  runManualTextFromOptions();
-}
-
-function onOcrItemClick(idx) {
-  const item = lastOcrLines[idx];
-  if (item && !item.isHeader) {
-    showBabyAnimation(item.level);
-  }
-}
-
-function renderSingleOcrItem(item, idx = -1, compact = false) {
-  const badgeClass = `badge-${item.level}`;
-  const label = item.level === 'red' ? t('statusRed')
-    : item.level === 'yellow' ? t('statusYellow')
-    : item.level === 'green' ? t('statusGreen') : t('statusNeutral');
-
-  const note = item.findings.length
-    ? item.findings.map(f => `• ${lang === 'es' ? f.es : f.en}`).join('<br>')
-    : (item.level === 'green'
-        ? (lang === 'es' ? '• Sin alertas detectadas según guía AESAN.' : '• No AESAN alerts detected.')
-        : '');
-
-  const clickAttr = (!item.isHeader && idx >= 0) ? `onclick="onOcrItemClick(${idx})"` : '';
-
-  return `
-    <div class="ocr-item status-${item.level}" ${clickAttr} ${compact ? 'style="margin-top:8px;"' : ''}>
-      <div class="ocr-item-head">
-        <span>${item.text.replace(/</g, '&lt;')}</span>
-        <span class="badge ${badgeClass}" style="flex-shrink:0;">${label}</span>
-      </div>
-      ${note ? `<div class="ocr-item-note">${note}</div>` : ''}
-    </div>
-  `;
-}
-
-function setOcrFilter(f) {
-  currentFilter = f;
-  renderOcrSummaryAndList();
-  redrawCanvasBoxes();
-}
-
-function renderOcrSummaryAndList() {
-  const container = document.getElementById('ocrResults');
-  const foodItems = lastOcrLines.filter(l => !l.isHeader);
-  const redCount = foodItems.filter(l => l.level === 'red').length;
-  const yellowCount = foodItems.filter(l => l.level === 'yellow').length;
-  const greenCount = foodItems.filter(l => l.level === 'green').length;
-
-  let labelSummaryHtml = '';
-  if (ocrMode === 'label') {
-    const fullText = lastOcrLines.map(l => l.text).join(', ');
-    const overall = analyzeText(fullText, fullText);
-    const vClass = `verdict-${overall.level}`;
-    const bClass = `badge-${overall.level}`;
-    const bLabel = overall.level === 'red' ? t('statusRed')
-      : overall.level === 'yellow' ? t('statusYellow') : t('statusGreen');
-
-    labelSummaryHtml = `
-      <div class="verdict-box ${vClass}" style="margin-bottom:12px;">
-        <span class="badge ${bClass}">${bLabel}</span>
-        <div style="margin-top:6px; font-size:0.88rem;">
-          ${overall.findings.length
-            ? overall.findings.map(f => `• ${lang === 'es' ? f.es : f.en}`).join('<br>')
-            : (lang === 'es' ? 'No se detectaron ingredientes prohibidos.' : 'No restricted ingredients detected.')}
-        </div>
-      </div>
-    `;
-  }
-
-  const visibleItemsHtml = lastOcrLines.map((item, idx) => {
-    if (item.isHeader && currentFilter !== 'all') return '';
-    if (!item.isHeader && currentFilter !== 'all' && item.level !== currentFilter) return '';
-    return renderSingleOcrItem(item, idx, false);
-  }).join('');
-
-  container.innerHTML = `
-    <div class="card">
-      <h3 class="section-title">${lang === 'es' ? 'Resultado del Análisis' : 'Analysis Results'}</h3>
-      ${labelSummaryHtml}
-      <div class="filter-pills">
-        <button class="pill ${currentFilter==='all'?'active':''}" onclick="setOcrFilter('all')">All (${foodItems.length})</button>
-        <button class="pill ${currentFilter==='red'?'active':''}" onclick="setOcrFilter('red')">🔴 ${redCount}</button>
-        <button class="pill ${currentFilter==='yellow'?'active':''}" onclick="setOcrFilter('yellow')">🟡 ${yellowCount}</button>
-        <button class="pill ${currentFilter==='green'?'active':''}" onclick="setOcrFilter('green')">🟢 ${greenCount}</button>
-      </div>
-      <div>${visibleItemsHtml}</div>
-    </div>
-  `;
-}
-
-/* ==========================================================================
-   6. RECOGNIZE PRODUCT (ON-DEVICE VISION AI + AESAN CLASSIFIER)
+   5. RECOGNIZE PRODUCT (AUTO-OPENS CAMERA IN 1 CLICK + MOBILECLIP AI)
    ========================================================================== */
 const VISUAL_FOOD_CATALOG = [
   { prompt: "a photo of sliced cured spanish jamon serrano or prosciutto ham on a plate", name_en: "Jamón Serrano / Cured Ham", name_es: "Jamón Serrano / Ibérico", ruleText: "jamon serrano" },
@@ -1799,15 +1262,15 @@ const VISUAL_FOOD_CATALOG = [
   { prompt: "a photo of a cup of tea or herbal infusion", name_en: "Tea / Herbal Infusion", name_es: "Té / Infusión", ruleText: "infusion" },
 
   { prompt: "a photo of spanish paella rice dish", name_en: "Paella", name_es: "Paella", ruleText: "paella" },
-  { prompt: "a photo of cooked grilled chicken breast or roast chicken", name_en: "Cooked Chicken", name_es: "Pollo Cocinado", ruleText: "pollo a la plancha" },
+  { prompt: "a photo of cooked grilled chicken breast or roast chicken", name_en: "Cooked Chicken", name_es: "Pollo Cocinado", ruleText: "pollo" },
   { prompt: "a photo of cooked white fish fillet like hake or cod", name_en: "Cooked White Fish (Hake / Cod)", name_es: "Pescado Blanco (Merluza / Bacalao)", ruleText: "merluza" },
   { prompt: "a photo of fried calamari rings or cooked prawns", name_en: "Cooked Calamari / Prawns", name_es: "Calamares / Gambas Cocinadas", ruleText: "calamares gambas" },
   { prompt: "a photo of pasta, spaghetti, or macaroni", name_en: "Pasta", name_es: "Pasta / Espaguetis", ruleText: "pasta" },
-  { prompt: "a photo of french fries or patatas bravas", name_en: "French Fries / Patatas Bravas", name_es: "Patatas Fritas / Bravas", ruleText: "patatas bravas" },
+  { prompt: "a photo of french fries or patatas bravas", name_en: "French Fries / Patatas Bravas", name_es: "Patatas Fritas / Bravas", ruleText: "patatas" },
   { prompt: "a photo of bread, baguette, toast, or croissant", name_en: "Bread / Toast", name_es: "Pan / Tostada", ruleText: "pan tostada" },
-  { prompt: "a photo of a milk carton or yogurt cup", name_en: "Milk / Yogurt (Pasteurized/UHT)", name_es: "Leche UHT / Yogur", ruleText: "yogur leche uht" },
+  { prompt: "a photo of a milk carton or yogurt cup", name_en: "Milk / Yogurt (Pasteurized/UHT)", name_es: "Leche UHT / Yogur", ruleText: "yogur uht" },
   { prompt: "a photo of fresh whole fruit such as apple, banana, or orange", name_en: "Fresh Fruit", name_es: "Fruta Fresca", ruleText: "fruta manzana platano" },
-  { prompt: "a photo of grilled vegetables or lentil stew", name_en: "Cooked Vegetables / Lentils", name_es: "Verduras Cocinadas / Lentejas", ruleText: "verduras a la plancha lentejas" },
+  { prompt: "a photo of grilled vegetables or lentil stew", name_en: "Cooked Vegetables / Lentils", name_es: "Verduras Cocinadas / Lentejas", ruleText: "pisto lentejas" },
   { prompt: "a photo of a bottle of water or glass of orange juice", name_en: "Water / Juice", name_es: "Agua / Zumo", ruleText: "agua" },
   { prompt: "a photo of fried fish boquerones fritos", name_en: "Fried Boquerones (Anchovies)", name_es: "Boquerones Fritos", ruleText: "boquerones fritos" }
 ];
@@ -1837,6 +1300,7 @@ async function startRecognizeCamera() {
     document.getElementById('captureRecBtn').classList.remove('hidden');
     document.getElementById('stopRecCamBtn').classList.remove('hidden');
   } catch (err) {
+    document.getElementById('openRecCamBtn').classList.remove('hidden');
     errBox.textContent = t('camErrorMsg');
     errBox.classList.remove('hidden');
   }
@@ -1935,9 +1399,7 @@ function loadScriptOnce(src) {
 async function fallbackMobileNetClassify(canvas) {
   await loadScriptOnce('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
   await loadScriptOnce('https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js');
-  if (!mobileNetModel) {
-    mobileNetModel = await mobilenet.load({ version: 2, alpha: 1.0 });
-  }
+  if (!mobileNetModel) mobileNetModel = await mobilenet.load({ version: 2, alpha: 1.0 });
   const preds = await mobileNetModel.classify(canvas, 5);
   return preds.map(p => ({
     name_en: p.className,
@@ -2091,6 +1553,302 @@ function renderRecognitionResult(matches, engineName) {
   `;
 
   return analysis.level;
+}
+
+/* ==========================================================================
+   6. CHECK DISH / MEAL BY TYPING (LOCAL SPANISH DB + THEMEALDB + WIKIPEDIA)
+   ========================================================================== */
+const DISH_DB = [
+  { names: ["salmorejo", "salmorejo cordobes", "porra antequerana"], title: "Salmorejo Cordobés", ingredients: ["tomate crudo", "pan", "aceite de oliva", "ajo crudo", "vinagre", "sal", "huevo duro", "jamon serrano"] },
+  { names: ["gazpacho", "gazpacho andaluz"], title: "Gazpacho Andaluz", ingredients: ["tomate crudo", "pimiento", "pepino", "ajo crudo", "pan", "aceite de oliva", "vinagre", "agua", "sal"] },
+  { names: ["paella", "paella valenciana"], title: "Paella Valenciana", ingredients: ["arroz", "pollo", "conejo", "judias verdes", "garrofon", "tomate", "aceite de oliva", "azafran", "agua", "sal"] },
+  { names: ["paella de marisco", "arroz a banda", "fideua"], title: "Paella de Marisco / Fideuá", ingredients: ["arroz", "gambas", "langostinos", "calamares", "mejillones cocidos", "tomate", "ajo", "aceite de oliva", "azafran"] },
+  { names: ["tortilla", "tortilla de patatas", "tortilla espanola", "pincho de tortilla"], title: "Tortilla de Patatas", ingredients: ["patata", "huevo", "cebolla", "aceite de oliva", "sal"] },
+  { names: ["croquetas de jamon", "croquetas"], title: "Croquetas de Jamón", ingredients: ["leche uht", "harina", "mantequilla", "jamon serrano cocinado", "huevo", "pan rallado", "aceite de oliva"] },
+  { names: ["croquetas de pollo", "croquetas de cocido"], title: "Croquetas de Pollo", ingredients: ["leche uht", "harina", "pollo", "cebolla", "huevo", "pan rallado", "aceite de oliva"] },
+  { names: ["croquetas de bacalao"], title: "Croquetas de Bacalao", ingredients: ["leche uht", "harina", "bacalao", "perejil", "huevo", "pan rallado", "aceite de oliva"] },
+  { names: ["ensaladilla rusa", "ensaladilla"], title: "Ensaladilla Rusa", ingredients: ["patata", "zanahoria", "guisantes", "atun", "huevo duro", "aceitunas", "mayonesa"] },
+  { names: ["boquerones en vinagre", "boquerones"], title: "Boquerones en Vinagre", ingredients: ["boquerones en vinagre", "ajo", "perejil", "aceite de oliva", "sal"] },
+  { names: ["boquerones fritos", "boquerones a la andaluza"], title: "Boquerones Fritos", ingredients: ["boquerones fritos", "harina", "aceite de oliva", "limon", "sal"] },
+  { names: ["cazon en adobo", "bienmesabe", "adobo"], title: "Cazón en Adobo (Bienmesabe)", ingredients: ["cazon", "vinagre", "ajo", "oregano", "comino", "pimenton", "harina", "aceite de oliva"] },
+  { names: ["calamares a la romana", "rabas", "chocos"], title: "Calamares a la Romana / Rabas", ingredients: ["calamares", "harina", "huevo", "aceite de oliva", "limon", "sal"] },
+  { names: ["pulpo a la gallega", "pulpo a feira"], title: "Pulpo a la Gallega", ingredients: ["pulpo", "patata", "aceite de oliva", "pimenton", "sal"] },
+  { names: ["fabada", "fabada asturiana"], title: "Fabada Asturiana", ingredients: ["judias", "chorizo cocinado", "morcilla cocinada", "lacón cocinado", "azafran", "sal"] },
+  { names: ["cocido madrileno", "cocido"], title: "Cocido Madrileño", ingredients: ["garbanzos", "pollo", "ternera guisada", "chorizo cocinado", "morcilla cocinada", "patata", "zanahoria", "repollo", "fideos"] },
+  { names: ["lentejas", "lentejas con chorizo", "lentejas estofadas"], title: "Lentejas con Chorizo", ingredients: ["lentejas", "chorizo cocinado", "patata", "zanahoria", "cebolla", "ajo", "pimenton", "aceite de oliva"] },
+  { names: ["cachopo", "cachopo asturiano", "san jacobo"], title: "Cachopo / San Jacobo", ingredients: ["ternera", "jamon serrano", "queso", "harina", "huevo", "pan rallado", "aceite de oliva"] },
+  { names: ["huevos rotos", "huevos estrellados", "huevos rotos con jamon"], title: "Huevos Rotos con Jamón", ingredients: ["patatas", "huevo frito", "jamon serrano", "aceite de oliva", "sal"] },
+  { names: ["pisto", "pisto manchego"], title: "Pisto Manchego", ingredients: ["calabacin", "berenjena", "pimiento", "tomate", "cebolla", "ajo", "aceite de oliva", "sal"] },
+  { names: ["patatas bravas", "bravas"], title: "Patatas Bravas", ingredients: ["patatas", "tomate", "pimenton", "aceite de oliva", "ajo", "sal"] },
+  { names: ["patatas alioli", "alioli"], title: "Patatas Alioli", ingredients: ["patatas", "alioli", "aceite de oliva", "ajo", "perejil"] },
+  { names: ["gambas al ajillo"], title: "Gambas al Ajillo", ingredients: ["gambas", "ajo", "guindilla", "aceite de oliva", "sal"] },
+  { names: ["merluza a la vasca", "merluza en salsa verde", "merluza a la plancha"], title: "Merluza a la Vasca / Plancha", ingredients: ["merluza", "ajo", "perejil", "harina", "caldo de pescado", "almejas cocidas", "aceite de oliva"] },
+  { names: ["bacalao al pil pil", "bacalao a la vizcaina"], title: "Bacalao al Pil-Pil / Vizcaína", ingredients: ["bacalao", "ajo", "guindilla", "aceite de oliva"] },
+  { names: ["carrillada", "carrillada al vino tinto", "carrilleras", "rabo de toro"], title: "Carrillada / Rabo de Toro al Vino", ingredients: ["carrillera guisada", "cebolla", "zanahoria", "ajo", "carrillada al vino", "aceite de oliva"] },
+  { names: ["gilda", "gildas"], title: "Gilda", ingredients: ["aceitunas", "guindilla", "anchoas"] },
+  { names: ["sushi", "nigiri", "maki", "uramaki", "sashimi", "poke", "poke bowl"], title: "Sushi / Poke Bowl", ingredients: ["arroz", "sushi", "salmon crudo", "atun rojo", "alga nori", "aguacate"] },
+  { names: ["ceviche", "cebiche"], title: "Ceviche", ingredients: ["ceviche", "limon", "cebolla", "cilantro", "maiz"] },
+  { names: ["steak tartar", "tartar de atun", "tartar de salmon", "carpaccio"], title: "Steak Tartar / Carpaccio", ingredients: ["steak tartar", "huevo crudo", "alcaparras", "cebolla", "mostaza", "aceite de oliva"] },
+  { names: ["tataki de atun", "tataki"], title: "Tataki de Atún", ingredients: ["tataki", "atun rojo", "salsa de soja", "sesamo"] },
+  { names: ["tabla de quesos"], title: "Tabla de Quesos", ingredients: ["queso", "manchego", "brie", "roquefort", "nueces"] },
+  { names: ["tabla de ibericos", "jamon iberico", "jamon serrano", "fuet", "chorizo"], title: "Tabla de Ibéricos / Embutidos", ingredients: ["jamon iberico", "chorizo", "salchichon", "lomo embuchado"] },
+  { names: ["tiramisu"], title: "Tiramisú", ingredients: ["mascarpone", "tiramisu", "huevo crudo", "cafe", "bizcocho", "cacao"] },
+  { names: ["tarta de queso", "cheesecake"], title: "Tarta de Queso (Cheesecake)", ingredients: ["queso", "nata uht", "azucar", "huevo", "galleta"] },
+  { names: ["crema catalana", "flan", "natillas"], title: "Crema Catalana / Flan / Natillas", ingredients: ["leche uht", "huevo", "azucar", "canela", "limon"] },
+  { names: ["sangria", "tinto de verano", "clara", "kalimotxo", "rebujito"], title: "Sangría / Tinto de Verano / Clara", ingredients: ["vino", "refresco", "fruta", "cerveza"] },
+  { names: ["cerveza 0,0", "cerveza 0.0", "0,0"], title: "Cerveza 0,0%", ingredients: ["agua", "cebada", "lupulo", "cerveza 0,0"] },
+  { names: ["cerveza sin alcohol"], title: "Cerveza Sin Alcohol (no 0,0%)", ingredients: ["agua", "cebada", "cerveza sin alcohol"] },
+  { names: ["carbonara", "espaguetis carbonara", "pasta carbonara"], title: "Pasta Carbonara", ingredients: ["pasta", "huevo", "queso", "guanciale cocinado", "pimienta"] },
+  { names: ["bolonesa", "espaguetis bolonesa", "lasana", "lasagna"], title: "Pasta Boloñesa / Lasaña", ingredients: ["pasta", "ternera guisada", "tomate", "cebolla", "zanahoria", "queso"] },
+  { names: ["pizza cuatro quesos", "pizza 4 quesos"], title: "Pizza Cuatro Quesos", ingredients: ["harina", "tomate", "mozzarella", "gorgonzola", "parmesano", "emmental"] },
+  { names: ["pizza margarita", "pizza margherita"], title: "Pizza Margarita", ingredients: ["harina", "tomate", "mozzarella", "albahaca", "aceite de oliva"] },
+  { names: ["pizza pepperoni", "pizza barbacoa", "pizza jamon y queso"], title: "Pizza con Embutido / Jamón", ingredients: ["harina", "tomate", "mozzarella", "pizza jamon"] },
+  { names: ["hamburguesa", "burger", "cheeseburger"], title: "Hamburguesa", ingredients: ["pan", "hamburguesa", "queso", "lechuga", "tomate crudo"] },
+  { names: ["huevos benedict", "huevos benedictinos"], title: "Huevos Benedict", ingredients: ["pan", "huevo poche", "salsa holandesa", "jamon cocido"] },
+  { names: ["guacamole"], title: "Guacamole", ingredients: ["aguacate", "tomate crudo", "cebolla", "cilantro", "limon", "sal"] },
+  { names: ["hummus"], title: "Hummus", ingredients: ["garbanzos", "tahini", "ajo", "limon", "aceite de oliva", "comino"] }
+];
+
+let lastDishPayload = null;
+
+function quickSearchDish(name) {
+  showView('dish');
+  document.getElementById('dishInput').value = name;
+  searchDishIngredients();
+}
+
+function findLocalDishes(query) {
+  const q = normalize(query).trim();
+  if (!q) return [];
+  const exact = DISH_DB.filter(d => d.names.some(n => normalize(n) === q));
+  if (exact.length) return exact;
+  return DISH_DB.filter(d => d.names.some(n => normalize(n).includes(q) || q.includes(normalize(n))));
+}
+
+async function fetchTheMealDB(query) {
+  try {
+    const resp = await fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(query)}`);
+    const data = await resp.json();
+    if (!data || !data.meals || !data.meals.length) return null;
+
+    const meal = data.meals[0];
+    const ingredients = [];
+    for (let i = 1; i <= 20; i++) {
+      const ing = (meal[`strIngredient${i}`] || '').trim();
+      if (ing) ingredients.push(ing);
+    }
+    return {
+      title: meal.strMeal,
+      image: meal.strMealThumb || '',
+      ingredients,
+      source: 'TheMealDB',
+      alternatives: data.meals.slice(0, 4).map(m => m.strMeal)
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function fetchWikipediaDish(query, wikiLang = 'es') {
+  try {
+    const searchUrl = `https://${wikiLang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query + (wikiLang === 'es' ? ' plato receta' : ' dish food'))}&format=json&origin=*&srlimit=1`;
+    const sResp = await fetch(searchUrl);
+    const sData = await sResp.json();
+    const hit = sData?.query?.search?.[0];
+    if (!hit) return null;
+
+    const extractUrl = `https://${wikiLang}.wikipedia.org/w/api.php?action=query&prop=extracts|pageimages&exintro=1&explaintext=1&pithumbsize=200&pageids=${hit.pageid}&format=json&origin=*`;
+    const eResp = await fetch(extractUrl);
+    const eData = await eResp.json();
+    const page = eData?.query?.pages?.[hit.pageid];
+    const extract = page?.extract || '';
+    if (!extract) return null;
+
+    const extractedIngs = extractKnownFoodTokens(extract + ' ' + query);
+    return {
+      title: page.title || query,
+      image: page?.thumbnail?.source || '',
+      ingredients: extractedIngs.length ? extractedIngs : [query],
+      extractSummary: extract.slice(0, 260) + (extract.length > 260 ? '…' : ''),
+      source: `Wikipedia (${wikiLang.toUpperCase()})`
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+const KNOWN_FOOD_TOKENS = [
+  "atun rojo", "pez espada", "emperador", "cazon", "sushi", "sashimi", "ceviche", "salmon ahumado", "boquerones en vinagre",
+  "ostras", "steak tartar", "carpaccio", "jamon serrano", "jamon iberico", "chorizo", "fuet", "salchichon", "sobrasada",
+  "pate", "foie", "higado", "leche cruda", "roquefort", "cabrales", "gorgonzola", "brie", "camembert", "tiramisu",
+  "mayonesa", "alioli", "huevo crudo", "huevo poche", "salsa holandesa", "brotes", "vino", "cerveza", "sangria", "cava",
+  "jamon cocido", "atun", "bonito", "salmon", "boquerones", "anchoas", "queso", "mozzarella", "parmesano", "manchego",
+  "tortilla", "huevo", "huevos", "ternera", "cerdo", "cordero", "solomillo", "hamburguesa", "ensalada", "lechuga",
+  "gazpacho", "salmorejo", "cafe", "te", "pollo", "pavo", "merluza", "bacalao", "lubina", "dorada", "calamares",
+  "pulpo", "gambas", "langostinos", "mejillones", "almejas", "arroz", "pasta", "patata", "patatas", "tomate",
+  "cebolla", "ajo", "pimiento", "zanahoria", "lentejas", "garbanzos", "judias", "aceite de oliva", "pan", "leche"
+];
+
+function extractKnownFoodTokens(text) {
+  const norm = normalize(text);
+  const found = [];
+  for (const tok of KNOWN_FOOD_TOKENS) {
+    const re = new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`);
+    if (re.test(norm)) {
+      // avoid adding shorter duplicate if longer phrase already added (e.g. 'jamon serrano' + 'atun' vs 'atun rojo')
+      if (!found.some(f => f.includes(tok) || tok.includes(f))) {
+        found.push(tok);
+      } else if (tok.includes(' ') && !found.includes(tok)) {
+        found.push(tok);
+      }
+    }
+  }
+  return found;
+}
+
+async function searchDishIngredients(forcedTitle = null) {
+  const input = document.getElementById('dishInput');
+  const query = (forcedTitle || input.value).trim();
+  if (!query) return;
+  if (forcedTitle) input.value = forcedTitle;
+
+  const box = document.getElementById('dishResult');
+  box.innerHTML = `<div class="card">${lang === 'es' ? 'Buscando ingredientes de' : 'Searching ingredients for'} "<strong>${query.replace(/</g, '&lt;')}</strong>"...</div>`;
+
+  // 1. Check built-in Spanish & popular dishes database
+  const localMatches = findLocalDishes(query);
+  if (localMatches.length) {
+    const chosen = localMatches[0];
+    const payload = {
+      title: chosen.title,
+      ingredients: chosen.ingredients,
+      source: lang === 'es' ? 'Base de datos de platos (España)' : 'Spanish Dish Database',
+      alternatives: localMatches.slice(0, 4).map(m => m.title)
+    };
+    lastDishPayload = payload;
+    const lvl = renderDishResult(payload);
+    showBabyAnimation(lvl);
+    return;
+  }
+
+  // 2. Try TheMealDB live recipe search
+  const mealDb = await fetchTheMealDB(query);
+  if (mealDb && mealDb.ingredients.length) {
+    lastDishPayload = mealDb;
+    const lvl = renderDishResult(mealDb);
+    showBabyAnimation(lvl);
+    return;
+  }
+
+  // 3. Try Wikipedia ES then EN
+  let wiki = await fetchWikipediaDish(query, 'es');
+  if (!wiki) wiki = await fetchWikipediaDish(query, 'en');
+  if (wiki) {
+    lastDishPayload = wiki;
+    const lvl = renderDishResult(wiki);
+    showBabyAnimation(lvl);
+    return;
+  }
+
+  // 4. Direct keyword fallback on the typed text itself
+  const fallbackPayload = {
+    title: query,
+    ingredients: query.split(/[,+y]/i).map(s => s.trim()).filter(Boolean),
+    source: lang === 'es' ? 'Análisis directo del texto' : 'Direct Dish Name Analysis'
+  };
+  lastDishPayload = fallbackPayload;
+  const lvl = renderDishResult(fallbackPayload);
+  showBabyAnimation(lvl);
+}
+
+function renderDishResult(payload) {
+  const box = document.getElementById('dishResult');
+  const fullContext = `${payload.title} . ${payload.ingredients.join(', ')}`;
+
+  const ingAnalyses = payload.ingredients.map(ing => {
+    const res = analyzeText(ing, fullContext);
+    return { name: ing, level: res.level, findings: res.findings };
+  });
+
+  // Also check the dish title itself in case a dish-level rule applies
+  const titleCheck = analyzeText(payload.title, fullContext);
+
+  const allFindings = [];
+  ingAnalyses.forEach(ia => {
+    ia.findings.forEach(f => {
+      if (f.level !== 'green') allFindings.push({ ingredient: ia.name, ...f });
+    });
+  });
+  titleCheck.findings.forEach(f => {
+    if (f.level !== 'green') allFindings.push({ ingredient: payload.title, ...f });
+  });
+
+  // Deduplicate warnings
+  const seen = new Set();
+  const uniqueWarnings = allFindings.filter(w => {
+    if (seen.has(w.en)) return false;
+    seen.add(w.en);
+    return true;
+  });
+
+  let overallLevel = 'green';
+  if (ingAnalyses.some(i => i.level === 'red') || titleCheck.level === 'red') overallLevel = 'red';
+  else if (ingAnalyses.some(i => i.level === 'yellow') || titleCheck.level === 'yellow') overallLevel = 'yellow';
+
+  const badgeClass = `badge-${overallLevel}`;
+  const verdictClass = `verdict-${overallLevel}`;
+  const badgeLabel = overallLevel === 'red' ? t('statusRed')
+    : overallLevel === 'yellow' ? t('statusYellow') : t('statusGreen');
+
+  const chipsHtml = ingAnalyses.map(ia => {
+    const icon = ia.level === 'red' ? '🔴' : ia.level === 'yellow' ? '🟡' : '🟢';
+    return `<span class="ing-chip ing-${ia.level}">${icon} ${ia.name}</span>`;
+  }).join('');
+
+  const warningsHtml = uniqueWarnings.length
+    ? `<ul class="reason-list">${uniqueWarnings.map(w => `<li><strong>${w.ingredient}:</strong> ${lang === 'es' ? w.es : w.en}</li>`).join('')}</ul>`
+    : `<p style="margin:6px 0 0; font-size:0.88rem;">${
+        lang === 'es'
+          ? 'Todos los ingredientes principales son seguros durante el embarazo (asegúrate de que esté bien cocinado y lavado).'
+          : 'All main ingredients look safe during pregnancy (ensure freshly cooked and properly washed).'
+      }</p>`;
+
+  const altHtml = (payload.alternatives && payload.alternatives.length > 1)
+    ? `<div style="margin-top:10px;">
+        <div style="font-size:0.78rem; color:var(--muted); font-weight:600;">${lang === 'es' ? 'Variantes relacionadas:' : 'Related dishes:'}</div>
+        <div class="filter-pills" style="margin:4px 0 0;">
+          ${payload.alternatives.map(a => `<button class="pill ${normalize(a) === normalize(payload.title) ? 'active' : ''}" onclick="searchDishIngredients('${a.replace(/'/g, "\\'")}')">${a}</button>`).join('')}
+        </div>
+      </div>`
+    : '';
+
+  box.innerHTML = `
+    <div class="card">
+      <div class="product-header">
+        ${payload.image ? `<img src="${payload.image}" alt="${payload.title}" />` : ''}
+        <div>
+          <div style="font-weight:800; font-size:1.12rem;">${payload.title}</div>
+          <div style="font-size:0.78rem; color:var(--muted);">${lang === 'es' ? 'Fuente' : 'Source'}: ${payload.source}</div>
+        </div>
+      </div>
+
+      ${payload.extractSummary ? `<p style="font-size:0.82rem; color:var(--muted); margin:0 0 10px;">${payload.extractSummary}</p>` : ''}
+
+      <div class="verdict-box ${verdictClass}">
+        <span class="badge ${badgeClass}">${badgeLabel}</span>
+        ${warningsHtml}
+      </div>
+
+      <div style="margin-top:12px;">
+        <div style="font-size:0.84rem; font-weight:700;">${lang === 'es' ? 'Análisis por ingrediente:' : 'Ingredient-by-Ingredient Breakdown:'}</div>
+        <div class="ing-grid">${chipsHtml}</div>
+      </div>
+
+      ${altHtml}
+    </div>
+  `;
+
+  return overallLevel;
 }
 
 /* ==========================================================================
